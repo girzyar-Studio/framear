@@ -3,7 +3,7 @@
 Web AR for printed photos: point a phone's browser at a photo and 3D content or video appears on it — no app install.
 Work in progress (Phase 3 of the [roadmap](ROADMAP.md)).
 
-- **Test page (phones):** published automatically from `main` on GitHub Pages — see the repository's *Deployments*.
+- **Test page (phones):** https://girzyar-studio.github.io/framear/ — published automatically from `main` (GitHub Actions).
 - How it is built: [ARCHITECTURE.md](ARCHITECTURE.md) · decisions: [docs/decisions/](docs/decisions/) · tests: [TESTING.md](TESTING.md) · open issues: [KNOWN-ISSUES.md](KNOWN-ISSUES.md)
 
 ## Run locally
