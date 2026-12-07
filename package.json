@@ -8,14 +8,15 @@
   },
   "scripts": {
     "dev": "vite apps/playground --host",
-    "build": "vite build apps/playground",
+    "build": "vite build apps/playground && vite build apps/viewer --outDir ../playground/dist/v --emptyOutDir",
     "preview": "vite preview apps/playground --host",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "e2e": "playwright test -c apps/playground/playwright.config.ts",
     "phone": "vite build apps/playground && vite preview apps/playground --host --port 5173 --strictPort",
     "bench": "playwright test -c apps/bench/playwright.config.ts",
-    "bench:import": "python apps/bench/import_clip.py"
+    "bench:import": "python apps/bench/import_clip.py",
+    "viewer": "vite apps/viewer --host"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

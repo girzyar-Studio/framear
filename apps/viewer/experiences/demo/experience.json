@@ -1,0 +1,7 @@
+{
+  "title": "FrameAR demo",
+  "photo": "photo.png",
+  "video": "video.mp4",
+  "fit": "fill",
+  "loop": true
+}

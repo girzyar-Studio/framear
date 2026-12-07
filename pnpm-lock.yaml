@@ -226,6 +226,25 @@ importers:
         specifier: 0.187.0
         version: 0.187.0
 
+  apps/viewer:
+    dependencies:
+      '@framear/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@framear/renderer-three':
+        specifier: workspace:*
+        version: link:../../packages/renderer-three
+      '@framear/tracking-image':
+        specifier: workspace:*
+        version: link:../../packages/tracking-image
+      three:
+        specifier: 0.187.0
+        version: 0.187.0
+    devDependencies:
+      '@types/three':
+        specifier: 0.187.0
+        version: 0.187.0
+
   packages/core: {}
 
   packages/renderer-three:

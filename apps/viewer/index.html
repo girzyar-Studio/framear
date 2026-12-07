@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FrameAR</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font: 17px/1.4 system-ui, sans-serif; }
+  #stage { position: fixed; inset: 0; }
+  #ui { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+  #ui.running h1 { display: none; }
+  #ui.running { justify-content: flex-end; padding-bottom: calc(32px + env(safe-area-inset-bottom)); pointer-events: none; }
+  h1 { margin: 0; font-size: 24px; }
+  button { font: inherit; font-size: 20px; padding: 16px 32px; border-radius: 999px; border: 0; background: #fff; color: #000; }
+  button:disabled { opacity: .5; }
+  #status { min-height: 1.4em; max-width: 26em; text-shadow: 0 1px 3px #000; }
+  #status.error { color: #fca5a5; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="ui">
+  <h1 id="title"></h1>
+  <button id="start" disabled>Loading…</button>
+  <div id="status" role="status"></div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

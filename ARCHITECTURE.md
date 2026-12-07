@@ -14,13 +14,17 @@ packages/core             contracts + browser basics, no 3D, no tracking engine
   capabilities.ts         detectCapabilities(): camera, WebGL2, WASM SIMD, WebXR AR, Quick Look, in-app browser
 packages/renderer-three   Three.js drawing
   projection.ts           coverProjection(): 3D camera that matches the CSS-cropped video exactly
+  video-plane.ts          createVideoPlane / videoFit: a video laid over the whole photo (fill or fit)
   renderer.ts             ARRenderer: <video> behind a transparent WebGL canvas, render loop, resize/rotation
 packages/tracking-image   image tracking: FrameAR's pinned copy of the 8th Wall engine 0.1.0 (vendor/, MIT, 2 files)
   image-tracker.ts        ImageTracker (TrackingBackend): frames in → Pose (target → camera); bridges the engine's start dropout
   target.ts               photo → 480x640 grayscale target
-  pose.ts                 pose maths; target space = photo centred, 1 unit tall, 0.75 wide
+  pose.ts                 pose maths; target space = tracked 3:4 crop centred, 1 unit tall, 0.75 wide
+                          (photoInTarget: where the whole photo lies, incl. turning back landscape photos)
 apps/playground           test page for phones: Start → camera + spinning cube + capability list; Record 10 s (benchmark clips);
                           optional photo → Track mode (outline + cube on the photo, speed line, report download)
+apps/viewer               the customer page (Phase 4): ?e=<name> → experiences/<name>/experience.json → tap → video on the photo;
+                          published at /v/ next to the test page. How to make one: docs/experiences.md
 apps/bench                tracking benchmark + regression gate (corepack pnpm bench); see apps/bench/README.md
 tools/                    Phase 0 measurement tooling (Python + browser), unchanged
 ```

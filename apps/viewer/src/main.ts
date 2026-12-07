@@ -1,0 +1,135 @@
+// The customer page: ?e=<name> -> experiences/<name>/experience.json -> tap -> the video plays on the photo.
+import * as THREE from 'three';
+import { Camera, detectCapabilities } from '@framear/core';
+import { ARRenderer, applyPose, createVideoPlane, longSideFovFromProjection, type VideoFit } from '@framear/renderer-three';
+import { ImageTracker, prepareTarget } from '@framear/tracking-image';
+
+interface Experience { title?: string; photo: string; video: string; fit?: VideoFit; loop?: boolean }
+
+// shortcut: experiences are built into the page from apps/viewer/experiences/ — demo content only, because
+// the repository is public. Customer photos and videos need private hosting first (ROADMAP 4.7).
+const configs = import.meta.glob<Experience>('../experiences/*/experience.json', { eager: true, import: 'default' });
+const files = import.meta.glob<string>('../experiences/*/*', { eager: true, query: '?url', import: 'default' });
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const ui = $('ui'), status = $('status'), startBtn = $<HTMLButtonElement>('start');
+
+// Read by the Playwright test.
+const state = { ready: false, tracking: false, playing: false, videoTime: 0, corners: [] as number[][], error: '' };
+(window as unknown as { __viewer: typeof state }).__viewer = state;
+
+function show(text: string, isError = false) {
+  status.textContent = text;
+  status.className = isError ? 'error' : '';
+  if (isError) state.error = text;
+}
+window.addEventListener('error', (e) => show('Something went wrong: ' + e.message, true));
+window.addEventListener('unhandledrejection', (e) => show('Something went wrong: ' + (e.reason?.message ?? e.reason), true));
+
+const name = new URLSearchParams(location.search).get('e') ?? 'demo';
+const exp = /^[a-z0-9_-]{1,64}$/i.test(name) ? configs[`../experiences/${name}/experience.json`] : undefined;
+const fileUrl = (file: string) => files[`../experiences/${name}/${file}`];
+
+if (!exp || !fileUrl(exp.photo) || !fileUrl(exp.video)) {
+  startBtn.hidden = true;
+  show('This link does not lead to an experience. Please check the link you were sent.', true);
+} else {
+  $('title').textContent = exp.title ?? '';
+  detectCapabilities().then((c) => {
+    if (c.inAppBrowser) show(`Opened inside ${c.inAppBrowser}. If the camera does not start, open this link in Chrome or Safari.`, true);
+  });
+  void prepare(exp);
+}
+
+async function prepare(exp: Experience) {
+  // Everything that needs no tap is loaded first, so the experience starts quickly after it.
+  const video = document.createElement('video');
+  video.src = fileUrl(exp.video);
+  video.loop = exp.loop ?? true;
+  video.playsInline = true;
+  video.setAttribute('playsinline', ''); // older iPhones
+  video.preload = 'auto';
+  video.muted = true;
+  const [target] = await Promise.all([
+    fetch(fileUrl(exp.photo)).then((r) => r.blob()).then(prepareTarget),
+    new Promise((ok, fail) => { video.onloadedmetadata = ok; video.onerror = () => fail(new Error('the video could not be loaded')); }),
+  ]);
+  startBtn.textContent = 'Tap to start';
+  startBtn.disabled = false;
+  state.ready = true;
+  startBtn.onclick = () => void run(exp, video, target);
+}
+
+async function run(exp: Experience, video: HTMLVideoElement, target: Awaited<ReturnType<typeof prepareTarget>>) {
+  startBtn.disabled = true;
+  // Phones allow sound only from a tap: start and pause the video now; it plays when the photo is found.
+  video.muted = false;
+  video.play().then(() => video.pause(), () => { video.muted = true; }); // no sound allowed: play muted
+
+  const camera = new Camera();
+  camera.onError = (err) => show('The camera stopped: ' + (err as Error).message, true);
+  try {
+    show('Opening the camera…');
+    await camera.start();
+  } catch (err) {
+    show('The camera could not start (' + (err as Error).message + '). Please allow camera access and reload.', true);
+    startBtn.disabled = false;
+    return;
+  }
+  const ar = new ARRenderer($('stage'), camera.video);
+  const tracker = new ImageTracker(camera.video, { id: 'photo', luminanceUrl: target.luminanceUrl });
+  tracker.onError = (e) => show('Tracking error: ' + ((e as Error)?.message ?? e), true);
+  try {
+    show('Getting ready…');
+    await tracker.start();
+  } catch (err) {
+    show('Tracking could not start: ' + (err as Error).message, true);
+    return;
+  }
+  ar.syncBackground(tracker.latency); // camera picture shown with the pose that belongs to it
+
+  const anchor = new THREE.Group();
+  const plane = createVideoPlane(video, target.photo, exp.fit ?? 'fill') as THREE.Mesh<THREE.PlaneGeometry>;
+  anchor.add(plane);
+  anchor.visible = false;
+  ar.scene.add(anchor);
+  ui.classList.add('running');
+  startBtn.hidden = true;
+  show('Point your camera at the photo');
+
+  // One engine step per new camera frame; every second frame if the phone cannot keep up (ADR 0001).
+  let lastVideoTime = -1, frames = 0, everyOther = false;
+  const engineMs: number[] = [], cameraMs: number[] = [];
+  const median = (a: number[]) => { const s = a.slice(-60).sort((x, y) => x - y); return s[s.length >> 1] ?? 0; };
+  const corner = new THREE.Vector3();
+  const { width: pw, height: ph } = plane.geometry.parameters;
+  ar.start((t) => {
+    const v = camera.video;
+    if (v.currentTime === lastVideoTime) return;
+    if (lastVideoTime >= 0) cameraMs.push((v.currentTime - lastVideoTime) * 1000);
+    lastVideoTime = v.currentTime;
+    if (everyOther && ++frames % 2) return;
+    const t0 = performance.now();
+    ar.captureFrame(t);
+    const [pose] = tracker.processFrame(t);
+    engineMs.push(performance.now() - t0);
+    // shortcut: once on, stays on for the session (a phone rarely speeds up).
+    if (engineMs.length % 30 === 0) everyOther ||= median(engineMs) > 0.8 * median(cameraMs);
+    if (tracker.projection) ar.longSideFovDeg = longSideFovFromProjection(tracker.projection, v.videoWidth, v.videoHeight);
+    applyPose(anchor, pose);
+
+    // The video lives on the photo: it plays while the photo is in view.
+    if (pose && video.paused) { void video.play().catch(() => {}); show(''); }
+    if (!pose && !video.paused) { video.pause(); show('Point your camera at the photo'); }
+    state.tracking = !!pose;
+    state.playing = !video.paused;
+    state.videoTime = video.currentTime;
+    // Where the video's corners are on screen (CSS px), for the automated check.
+    anchor.updateMatrixWorld();
+    state.corners = pose ? [[-pw / 2, ph / 2], [pw / 2, ph / 2], [pw / 2, -ph / 2], [-pw / 2, -ph / 2]].map(([x, y]) => {
+      corner.set(x, y, 0).applyMatrix4(plane.matrixWorld).applyMatrix4(ar.camera.projectionMatrix);
+      const r = ar.renderer.domElement.getBoundingClientRect();
+      return [((corner.x + 1) / 2) * r.width, ((1 - corner.y) / 2) * r.height];
+    }) : [];
+  });
+}

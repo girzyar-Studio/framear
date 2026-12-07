@@ -16,12 +16,24 @@ export function targetCrop(width: number, height: number) {
   return { rotate, cropWidth: 3 * s, cropHeight: 4 * s };
 }
 
+/**
+ * Where the whole photo lies in target space (photo-crop centred at the origin, 1 unit tall: pose.ts).
+ * width/height are the photo's own size, upright; rotation turns content upright on a landscape photo,
+ * which prepareTarget turned 90° clockwise. Put content in a group with rotation.z = rotation.
+ */
+export function photoInTarget(width: number, height: number) {
+  const { rotate, cropHeight } = targetCrop(width, height);
+  return { width: width / cropHeight, height: height / cropHeight, rotation: rotate ? -Math.PI / 2 : 0 };
+}
+
 export interface PreparedTarget {
   /** Grayscale 480x640 PNG (object URL) for ImageTracker. Revoke when the tracker is gone. */
   luminanceUrl: string;
   /** Colour 480x640 version, e.g. for a preview. */
   color: HTMLCanvasElement;
   rotated: boolean;
+  /** The whole photo in target space (photoInTarget). */
+  photo: ReturnType<typeof photoInTarget>;
 }
 
 export async function prepareTarget(photo: Blob | ImageBitmap): Promise<PreparedTarget> {
@@ -46,5 +58,5 @@ export async function prepareTarget(photo: Blob | ImageBitmap): Promise<Prepared
   gray.getContext('2d')!.putImageData(px, 0, 0);
   const blob = await new Promise<Blob | null>((ok) => gray.toBlob(ok, 'image/png'));
   if (!blob) throw new Error('could not encode the target image');
-  return { luminanceUrl: URL.createObjectURL(blob), color, rotated: rotate };
+  return { luminanceUrl: URL.createObjectURL(blob), color, rotated: rotate, photo: photoInTarget(bmp.width, bmp.height) };
 }

@@ -67,5 +67,20 @@ Goal: a phone opens a page, the user points it at their photo, and a 3D object s
 
 Not in Phase 3: MindAR as a shipped fallback (stays in the bench only, per ADR 0001 "no new work"), video content (Phase 4), in-app browsers (before the pilot). Optional during 3.1: one bench run of engine `0.1.1-alpha.1` (published 2026-11-23) — adopt only if better and no longer alpha.
 
+## Phase 4 — Video AR, first sellable offer: **in progress — 4.1–4.5 done on the PC (2026-12-07); next: phone session 4.6, hosting decision 4.7**
+
+Goal: a customer scans a link, points the phone at their printed photo, and a video plays exactly on the photo, with sound. The founder builds each experience by hand ("concierge") — no upload site yet (Phase 10).
+
+| Step | What | Done when |
+|---|---|---|
+| 4.1 | The whole printed photo, not only the 3:4 area the engine tracks: `prepareTarget` also reports where the full photo lies in the tracker's coordinates | Unit tests: square, landscape, portrait photos — **done** |
+| 4.2 | Video on the photo: a video plane fitted to the photo (fill or fit), plays while the photo is in view, keeps its place briefly when lost | Unit test on the fitting maths — **done** (video pauses while the photo is out of view) |
+| 4.3 | `apps/viewer`: the customer page. `?e=<name>` loads `experience.json` (photo, video, fill/fit, loop) → Start → tracking + video, sound after the tap (phone autoplay rules), loading progress, clear messages | Works with a demo experience — **done** (generated demo photo + video) |
+| 4.4 | Automated check: Chrome's simulated camera shows the synthetic photo; the video plays and sits on the photo | Playwright: video time advances, video corners within a few px of the photo — **done** (within 4 px) |
+| 4.5 | Published with the test page (`/framear/v/?e=demo`); how to make a new experience written down | Founder can make one by following the doc — doc: [docs/experiences.md](docs/experiences.md); demo live at `/framear/v/?e=demo` |
+| 4.6 | **One bundled phone session** (Android + iPhone): Phase 3 checks (lag fix, speed, iPhone picture copy) + a video experience on a print | Results in `docs/testing/` |
+| 4.7 | Hosting customer videos: they must **not** go into the public repository. Decide with the founder: Cloudflare R2 (ADR 0004, free tier) or another private store | Decision recorded |
+| Exit | A demo experience stable on Android + one iPhone; founder can build one for a customer | — |
+
 ## Later phases
-4 Video AR — **first sellable offer** (needs Cloudflare account + domain) · 5 GLB/animation · 6 Android WebXR markerless · 7 iOS markerless re-check · 8 SDK packaging · 9 Studio site · 10 Uploads/publishing/QR/accounts (database decision) · 11 Payments/dashboard · 12 Pilot (in-app browser check first).
+5 GLB/animation · 6 Android WebXR markerless · 7 iOS markerless re-check · 8 SDK packaging · 9 Studio site · 10 Uploads/publishing/QR/accounts (database decision) · 11 Payments/dashboard · 12 Pilot (in-app browser check first).

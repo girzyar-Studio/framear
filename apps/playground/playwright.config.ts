@@ -23,7 +23,8 @@ export default defineConfig({
   use: { baseURL: 'https://localhost:5199' }, // browser + fake camera: see the fixture in e2e/playground.spec.ts
   webServer: {
     // Test the built page (what a phone gets), not the dev server, which can reload the page mid-test.
-    command: 'vite build apps/playground && vite preview apps/playground --port 5199 --strictPort',
+    // Both pages, as published: test page at /, customer page (apps/viewer) at /v/.
+    command: 'vite build apps/playground && vite build apps/viewer --outDir ../playground/dist/v --emptyOutDir && vite preview apps/playground --port 5199 --strictPort',
     cwd: '../..',
     url: 'https://localhost:5199',
     ignoreHTTPSErrors: true,
