@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FrameAR playground</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font: 15px/1.4 system-ui, sans-serif; }
+  #stage { position: fixed; inset: 0; }
+  #ui { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.75)); }
+  button { font: inherit; padding: 12px 18px; border-radius: 10px; border: 0; background: #2563eb; color: #fff; }
+  #status { margin: 8px 0; min-height: 1.4em; }
+  #status.error { color: #fca5a5; }
+  details { font-size: 13px; }
+  table { border-collapse: collapse; }
+  td { padding: 2px 10px 2px 0; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="ui">
+  <button id="start">Start camera</button>
+  <button id="record" hidden>Record 10 s</button>
+  <label id="photoLabel">Photo to track (optional): <input type="file" id="photo" accept="image/*"></label>
+  <button id="report" hidden>Download report</button>
+  <div id="stats"></div>
+  <div id="status" role="status">Phase 1 test page: camera + 3D cube.</div>
+  <details><summary>What this phone supports</summary><table id="caps"></table></details>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

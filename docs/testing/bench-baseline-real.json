@@ -1,0 +1,114 @@
+{
+ "android_covered": {
+  "8thwall": {
+   "tracked": 0.9197,
+   "losses": 2,
+   "t_first_ms": 100,
+   "shake_px": 6.5583,
+   "ms_mean": 8.3639
+  },
+  "mindar-default": {
+   "tracked": 0.8194,
+   "losses": 2,
+   "t_first_ms": 166.6667,
+   "shake_px": 7.3435,
+   "ms_mean": 6.6987
+  }
+ },
+ "android_fast": {
+  "8thwall": {
+   "tracked": 0.1304,
+   "losses": 2,
+   "t_first_ms": 100,
+   "shake_px": 4.3917,
+   "ms_mean": 7.4458
+  },
+  "mindar-default": {
+   "tracked": 0.1204,
+   "losses": 1,
+   "t_first_ms": 166.6667,
+   "shake_px": 7.0298,
+   "ms_mean": 10.3204
+  }
+ },
+ "android_slow": {
+  "8thwall": {
+   "tracked": 0.786,
+   "losses": 9,
+   "t_first_ms": 100,
+   "shake_px": 7.1962,
+   "ms_mean": 8.4508
+  },
+  "mindar-default": {
+   "tracked": 0.7057,
+   "losses": 6,
+   "t_first_ms": 200,
+   "shake_px": 82.3032,
+   "ms_mean": 7.9789
+  }
+ },
+ "android_still": {
+  "8thwall": {
+   "tracked": 0.99,
+   "losses": 0,
+   "t_first_ms": 100,
+   "shake_px": 0.5975,
+   "ms_mean": 8.997
+  },
+  "mindar-default": {
+   "tracked": 0.9833,
+   "losses": 0,
+   "t_first_ms": 166.6667,
+   "shake_px": 3.0207,
+   "ms_mean": 5.537
+  }
+ },
+ "dec7_handheld": {
+  "8thwall": {
+   "tracked": 0.7633,
+   "losses": 4,
+   "t_first_ms": 133.3333,
+   "shake_px": 2.375,
+   "ms_mean": 9.4747
+  },
+  "mindar-default": {
+   "tracked": 0.7833,
+   "losses": 2,
+   "t_first_ms": 166.6667,
+   "shake_px": 17.2175,
+   "ms_mean": 6.301
+  }
+ },
+ "dec7_moving": {
+  "8thwall": {
+   "tracked": 0.4733,
+   "losses": 16,
+   "t_first_ms": 300,
+   "shake_px": 5.7889,
+   "ms_mean": 8.8613
+  },
+  "mindar-default": {
+   "tracked": 0.46,
+   "losses": 8,
+   "t_first_ms": 166.6667,
+   "shake_px": 18.3043,
+   "ms_mean": 9.2973
+  }
+ },
+ "dec7_angled": {
+  "8thwall": {
+   "tracked": 0.1271,
+   "losses": 1,
+   "t_first_ms": 366.6667,
+   "shake_px": 6.9985,
+   "ms_mean": 8.4502
+  },
+  "mindar-default": {
+   "tracked": 0.505,
+   "losses": 2,
+   "t_first_ms": 333.3333,
+   "shake_px": 13.2038,
+   "ms_mean": 9.5147
+  }
+ }
+}

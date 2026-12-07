@@ -1,0 +1,71 @@
+# FrameAR roadmap
+
+Full plan and reasoning: [docs/research/phase-0-feasibility.md](docs/research/phase-0-feasibility.md). Decisions: [docs/decisions/](docs/decisions/).
+
+## Phase 0 — Research and feasibility: **complete (2026-12-03)**
+
+All four ADRs approved by the founder on 2026-12-03:
+[0001 tracking engine](docs/decisions/0001-tracking-engine.md) ·
+[0002 markerless](docs/decisions/0002-markerless-strategy.md) ·
+[0003 code layout](docs/decisions/0003-code-layout.md) ·
+[0004 hosting](docs/decisions/0004-hosting.md)
+
+| Task | Outcome |
+|---|---|
+| P0-1 Real target photos | Not provided. Exit gate "numbers on your own problem photos" **waived** — evidence instead: synthetic set + founder's own print (Android) + framed print (iPhone 17 Air). |
+| P0-2 Phone capture tool | Built (`tools/device-probe/`); clips not recorded. |
+| P0-3 8th Wall licence | Done — `docs/research/8thwall-licence.md` |
+| P0-4 / P0-5 MindAR vs 8th Wall | Done: synthetic, Android 10, iPhone 17 Air, iPhone X — `docs/testing/` |
+| P0-6 OpenCV prototype | Done (synthetic): far behind both libraries. |
+| P0-7 Device / in-app browser survey | Dropped (founder: no more tests). **Instagram/WhatsApp check required before the pilot.** |
+| P0-8 Intrinsics experiment | Not done → moved into Phase 3. |
+| P0-9 `<model-viewer>` smoke test | Dropped → first check when markerless is built (ADR 0002). |
+| P0-10 Cost sheet | Hosting done (ADR 0004: $0/month + domain). Razorpay fees: check at Phase 4. |
+| P0-11 Metrics | Done — `docs/testing/metrics.md` |
+| P0-12 ADRs | Done — 0001–0004 approved. |
+
+## Phase 1 — Codebase foundation, camera and 3D scene: **complete (2026-12-04)**
+
+Goal: a phone opens a test page, sees its rear camera full-screen with a 3D object drawn on top, and a panel listing what the phone supports. No tracking yet.
+
+| Step | What | Done when |
+|---|---|---|
+| 1.1 | Workspace (ADR 0003): pnpm via Corepack, TypeScript, Vite, Vitest, Playwright, `.nvmrc` | `pnpm install`, `pnpm test`, `pnpm build` run clean |
+| 1.2 | `packages/core`: `Pose` / `TrackingBackend` contracts; camera start/stop/restart (rear camera, recovers after app switch); device checks ported from `tools/device-probe` (camera, WebGL, WebXR, Quick Look, in-app browser) | Unit tests pass |
+| 1.3 | `packages/renderer-three`: Three.js scene, camera video as background, projection from an estimated field of view, resize/rotation handling; designed for both drawing loops (ADR 0002) | Unit tests on projection maths pass |
+| 1.4 | `apps/playground`: Start button → camera + 3D cube + capability panel; HTTPS for phones | Playwright with Chrome's fake camera sees frames drawn |
+| 1.5 | Docs: create `ARCHITECTURE.md`, `TESTING.md`, `KNOWN-ISSUES.md`; update this file and `AI-SESSION.md` | Written |
+| Exit | **Runs on one real phone** (founder's Android) | Founder confirms camera + cube visible — **done**: Android, Brave browser, camera 720×1280 @ 60 fps, cube visible, camera came back after app switch |
+
+## Phase 2 — Benchmark harness: **complete (2026-12-04)**
+
+Goal: one command scores tracking quality on fixed test footage — synthetic (exact answers known) and real phone recordings — and fails if quality gets worse. Phase 3 uses it as its safety net.
+
+| Step | What | Done when |
+|---|---|---|
+| 2.1 | `apps/bench`: the Phase 0 browser harness moved into the monorepo (8th Wall + MindAR adapters, frame-exact stepping, one fresh headless Chrome per run). Scoring keeps the tested Python scorer (`tools/phase0/score.py`). | `corepack pnpm bench` reproduces the Phase 0 synthetic scores — **done**: 352/352 values identical |
+| 2.2 | Baseline + regression gate: current scores saved in `docs/testing/bench-baseline.json`; `bench` fails if accuracy drops or shake grows beyond a set tolerance | Gate passes on unchanged code **and fails** on a deliberately worse setting (MindAR's lagging preset) — **done**: failed on 8 of 9 trackable clips |
+| 2.3 | Recording: a "Record 10 s" button in the playground saves the camera video; `corepack pnpm bench:import FILE` turns it into frames | A recorded clip replays through both engines — **done** (simulated-camera recording); recording on the founder's Android gave full 10 s clips |
+| 2.4 | Real-clip metrics (no exact answers exist for real footage): tracked %, losses, time to first detection, shake (Phase 0 method), ms/frame | Report written for each clip — **done** for stand-in clips; real ones in 2.5 |
+| 2.5 | **Founder (≈5 min, Android):** record 4 clips of a printed photo — phone resting still, slow move, fast move, photo partly covered by a hand | Clips sent; baselines stored in `docs/testing/` — **done**: second set (design shown on the PC monitor), report [docs/testing/real-clips/](docs/testing/real-clips/README.md) |
+| Exit | Synthetic + 4 real-clip baselines stored; gate proven to catch a regression | **done** — caveats: monitor instead of paper, target cut from the footage (no original file) |
+
+## Phase 3 — Image tracking: **in progress — 3.1–3.5 done on the PC; waiting for the phone session (3.6) (2026-12-06)**
+
+Goal: a phone opens a page, the user points it at their photo, and a 3D object sits on the photo and stays there — through FrameAR's own tracking package, steady enough to sell (ADR 0001). Phase 2's `corepack pnpm bench` is the safety net for every step.
+
+| Step | What | Done when |
+|---|---|---|
+| 3.1 | `packages/tracking-image`: the 8th Wall engine 0.1.0 as FrameAR's own pinned copy (only the 2 image-tracking files, MIT notice kept, served with the app — no CDN), wrapped in `ImageTracker` implementing `TrackingBackend`. Camera video goes straight to the engine (no canvas copy — the suspected ~9 ms on iPhone). Target preparation (photo → 480x640 portrait) moves here from the Phase 0 page. | Unit tests pass; the bench runs `ImageTracker` and passes the gate against the Phase 2 baselines; works with no internet — **done**: 136/136 values identical, internet blocked |
+| 3.2 | Content on the photo: `renderer-three` places a 3D anchor from each `Pose`, using the engine's own camera lens values so tracker and drawing agree. Playground "Track" mode: choose the photo → camera → a frame outline + cube on the photo | Automated: with Chrome's simulated camera playing a synthetic clip, the drawn outline lands within a few px of the true photo corners — **done**: within 4 px |
+| 3.3 | Steadiness layer (FrameAR's, not the engine's): hide the 3-frame flicker after first detection (K10) by holding the last pose briefly; measure recovery after fast movement (K11) and improve it if the engine allows | Bench: no flicker on any clip; error and lag not worse (gate passes); recovery time reported — **done** with trade-offs: start flicker gone on 12 of 14 clips, tilt jitter +0.13 px and resting-phone shake +0.12 px accepted (baselines updated, K10); lag unchanged; recovery after slowing needs a new clip (K11) |
+| 3.4 | Phone orientation (K9): content stays right when the phone is turned sideways | Automated (emulated Android held sideways: outline within 4 px) — **done**; real phone in 3.6 |
+| 3.5 | Speed: on-screen and downloadable per-frame timing. Rule from ADR 0001: if the engine cannot keep up with a 30 fps camera, it processes every second frame while drawing stays at full rate | Speed line + report + every-second-frame rule built and tested on the PC; phone numbers in 3.6 |
+| 3.6 | **One bundled phone session:** founder's Android (≈10 min) + one iPhone via a hosted test link (friend). Track the photo still, moving, sideways; check the outline sits on the photo edges (camera field of view, K3) | Results in `docs/testing/`; outline visibly on the photo edges on both phones |
+| 3.7 | Docs: ARCHITECTURE, TESTING, KNOWN-ISSUES, ADR 0001 risks updated | Written |
+| Exit | Bench: passes the gate and removes the start flicker. Android + one iPhone: tracks the photo, keeps up with the camera, outline on the photo edges | — |
+
+Not in Phase 3: MindAR as a shipped fallback (stays in the bench only, per ADR 0001 "no new work"), video content (Phase 4), in-app browsers (before the pilot). Optional during 3.1: one bench run of engine `0.1.1-alpha.1` (published 2026-11-23) — adopt only if better and no longer alpha.
+
+## Later phases
+4 Video AR — **first sellable offer** (needs Cloudflare account + domain) · 5 GLB/animation · 6 Android WebXR markerless · 7 iOS markerless re-check · 8 SDK packaging · 9 Studio site · 10 Uploads/publishing/QR/accounts (database decision) · 11 Payments/dashboard · 12 Pilot (in-app browser check first).

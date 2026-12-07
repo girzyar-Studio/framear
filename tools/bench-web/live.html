@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrameAR live engine comparison</title>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; color: #111; max-width: 760px; }
+  h1 { font-size: 19px; margin: 0 0 6px; }
+  p.note { color: #555; margin: 0 0 10px; font-size: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  button, select { font: inherit; padding: 9px 12px; border-radius: 8px; border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff; }
+  select { background: #fff; color: #111; }
+  button.secondary { background: #fff; color: #1d4ed8; }
+  button:disabled { opacity: .45; }
+  #stage { position: relative; width: 100%; background: #000; border-radius: 8px; overflow: hidden; }
+  #view { width: 100%; display: block; }
+  #hud { position: absolute; left: 8px; top: 8px; color: #fff; font: 13px/1.3 ui-monospace, monospace; background: rgba(0,0,0,.55); padding: 4px 6px; border-radius: 4px; white-space: pre; }
+  #status { min-height: 1.4em; color: #1d4ed8; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 10px; }
+  td, th { border-bottom: 1px solid #e5e7eb; padding: 4px; text-align: left; }
+  #targetPreview { height: 64px; border: 1px solid #ccc; display: none; }
+</style>
+</head>
+<body>
+<h1>FrameAR live engine comparison</h1>
+<p class="note">Phase 0 tool. Print a photo, pick the same photo below, then run each engine on it. Start a test only once the green outline is on the print. <b>Still test:</b> phone resting on something (e.g. leaning on a cup), not in your hand. <b>Moving test:</b> move slowly and keep the whole print on screen.</p>
+
+<div class="row">
+  <label>Target photo <input type="file" id="file" accept="image/*"></label>
+  <img id="targetPreview" alt="Prepared target (what the engines look for)">
+</div>
+<div class="row">
+  <select id="engine" aria-label="Engine">
+    <option value="8thwall">8th Wall (open source)</option>
+    <option value="8thwall-1tick">8th Wall, 1 pass per frame (experiment)</option>
+    <option value="mindar-default">MindAR default</option>
+    <option value="mindar-raw">MindAR raw (no smoothing)</option>
+    <option value="mindar-tuned">MindAR docs low-jitter preset</option>
+  </select>
+  <button id="start" disabled>Start</button>
+  <button id="stop" class="secondary" disabled>Stop</button>
+</div>
+<div class="row">
+  <button id="still" class="secondary" disabled>Still test 5 s</button>
+  <button id="move" class="secondary" disabled>Moving test 10 s</button>
+  <button id="save" class="secondary">Download results</button>
+</div>
+<div id="status" role="status"></div>
+<div id="stage"><canvas id="view"></canvas><div id="hud"></div></div>
+
+<table>
+  <thead><tr><th>engine</th><th>test</th><th>engine fps</th><th>ms/frame</th><th>tracked</th><th>losses</th><th>jitter px</th><th>jitter %diag</th><th>range px</th></tr></thead>
+  <tbody id="results"></tbody>
+</table>
+
+<script type="module">
+import { compileTarget, createMindAR } from './mindar.js';
+import { create8thWall } from './eighthwall.js';
+
+const $ = (id) => document.getElementById(id);
+const log = [];  // every status line and error, saved with the results so a stuck run can be diagnosed remotely
+const status = (t) => { $('status').textContent = t; log.push([+(performance.now() / 1000).toFixed(1), t]); };
+window.addEventListener('error', (e) => status('Error: ' + (e.message || e.error)));
+window.addEventListener('unhandledrejection', (e) => status('Error: ' + (e.reason?.message || e.reason)));
+const view = $('view'), vctx = view.getContext('2d');
+const results = [];
+let target = null;        // { color: canvas, lumUrl, compiled? }
+let stream = null, video = null, engine = null, running = false, test = null;
+let cameraInfo = null;    // captured at start: settings are gone once the camera is stopped
+
+// ---- Target preparation ------------------------------------------------------------------
+// 8th Wall needs a 3:4 portrait, 480x640 grayscale image. Landscape photos are rotated 90 deg first
+// (in-plane rotation does not matter to either engine) so more of the photo is kept; then centre-cropped.
+async function prepareTarget(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const rotate = bmp.width > bmp.height;
+  const [w, h] = rotate ? [bmp.height, bmp.width] : [bmp.width, bmp.height];
+  const s = Math.min(w / 3, h / 4);
+  const color = document.createElement('canvas');
+  color.width = 480; color.height = 640;
+  const c = color.getContext('2d', { willReadFrequently: true });
+  c.translate(240, 320);
+  if (rotate) c.rotate(Math.PI / 2);
+  const scale = 480 / (3 * s);
+  c.scale(scale, scale);
+  c.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+  const gray = document.createElement('canvas');
+  gray.width = 480; gray.height = 640;
+  const g = gray.getContext('2d');
+  const px = c.getImageData(0, 0, 480, 640);
+  for (let i = 0; i < px.data.length; i += 4) {
+    const y = 0.299 * px.data[i] + 0.587 * px.data[i + 1] + 0.114 * px.data[i + 2];
+    px.data[i] = px.data[i + 1] = px.data[i + 2] = y;
+  }
+  g.putImageData(px, 0, 0);
+  const lumUrl = URL.createObjectURL(await new Promise((r) => gray.toBlob(r, 'image/png')));
+  $('targetPreview').src = color.toDataURL('image/jpeg', 0.8);
+  $('targetPreview').style.display = 'block';
+  return { color, lumUrl, compiled: null, rotated: rotate };
+}
+
+$('file').onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  status('Preparing target…');
+  try {
+    target = await prepareTarget(f);
+    $('start').disabled = false;
+    status(`Target ready${target.rotated ? ' (landscape photo rotated to portrait)' : ''}. Choose an engine and press Start.`);
+  } catch (err) { status('Could not read that image: ' + err.message); }
+};
+
+// ---- Camera ------------------------------------------------------------------------------
+async function openCamera() {
+  if (stream) return;
+  stream = await navigator.mediaDevices.getUserMedia({
+    audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+  });
+  video = document.createElement('video');
+  video.muted = true; video.playsInline = true; video.srcObject = stream;
+  await video.play();
+}
+const nextVideoFrame = () => new Promise((r) => ('requestVideoFrameCallback' in video ? video.requestVideoFrameCallback(r) : requestAnimationFrame(r)));
+
+// Count delivered camera frames independently of how fast the engine runs.
+let camFrames = 0;
+function countCameraFrames() {
+  if (!video || !('requestVideoFrameCallback' in video)) return;
+  const tick = () => { camFrames++; if (stream) video.requestVideoFrameCallback(tick); };
+  video.requestVideoFrameCallback(tick);
+}
+
+// ---- Engine ------------------------------------------------------------------------------
+async function makeEngine(name, size, first) {
+  if (name.startsWith('8thwall')) return create8thWall('framear-target', first, target.lumUrl, status, name === '8thwall-1tick' ? 1 : 2);
+  if (!target.compiled) {
+    status('Compiling target for MindAR (can take 10-30 s on a phone)…');
+    target.compiled = await compileTarget(target.color);
+  }
+  return createMindAR(name, target.compiled, size, first);
+}
+
+async function start() {
+  $('start').disabled = true;
+  try {
+    status('Opening camera…');
+    await openCamera();
+    const vw = video.videoWidth, vh = video.videoHeight;
+    // Engines run on a frame with the long side at 640 px (same scale as the synthetic benchmark).
+    const k = 640 / Math.max(vw, vh);
+    const size = { width: Math.round(vw * k), height: Math.round(vh * k) };
+    const st = stream.getVideoTracks()[0].getSettings();
+    cameraInfo = { label: stream.getVideoTracks()[0].label, width: st.width, height: st.height, frameRate: st.frameRate, facingMode: st.facingMode, engineInput: size };
+    const bufs = [0, 1].map(() => {
+      const cv = document.createElement('canvas');
+      cv.width = size.width; cv.height = size.height;
+      return { cv, ctx: cv.getContext('2d', { willReadFrequently: true }) };
+    });
+    view.width = size.width; view.height = size.height;
+    bufs[0].ctx.drawImage(video, 0, 0, size.width, size.height);
+    const name = $('engine').value;
+    status(`Starting ${name}…`);
+    engine = await makeEngine(name, size, bufs[0].cv);
+    engine.name = name;
+    running = true;
+    $('stop').disabled = $('still').disabled = $('move').disabled = false;
+    $('engine').disabled = true;
+    status(`${name} running. Point at the print.`);
+    countCameraFrames();
+    loop(bufs, size).catch((err) => { stop(); status('Engine failed while running: ' + (err.message || err)); });
+  } catch (err) {
+    status('Start failed: ' + (err.message || err));
+    console.error(err);
+    $('start').disabled = false;
+  }
+}
+
+async function loop(bufs, size) {
+  const recent = [];  // last ~1 s for the HUD
+  let i = 0;
+  while (running) {
+    await nextVideoFrame();
+    if (!running) break;
+    if (video.videoWidth / video.videoHeight !== size.width / size.height) {  // phone rotated
+      stop(); status('Camera orientation changed — press Start again.'); break;
+    }
+    const tBusy = performance.now();  // work per frame = copy + engine + display (excludes waiting for the camera)
+    const cur = bufs[i % 2];
+    cur.ctx.drawImage(video, 0, 0, size.width, size.height);
+    const t0 = performance.now();
+    const corners = await engine.step(cur.cv, t0);
+    const ms = performance.now() - t0;
+    // Show the frame the pose was computed from (8th Wall reports one frame late).
+    const shown = engine.latency ? bufs[(i + 1) % 2] : cur;
+    vctx.drawImage(shown.cv, 0, 0);
+    if (corners) {
+      vctx.strokeStyle = '#22c55e'; vctx.lineWidth = 3; vctx.beginPath();
+      corners.forEach(([x, y], k) => (k ? vctx.lineTo(x, y) : vctx.moveTo(x, y)));
+      vctx.closePath(); vctx.stroke();
+    }
+    const rec = { t: t0, ms: +ms.toFixed(2), busyMs: +(performance.now() - tBusy).toFixed(2), corners: corners && corners.map(([x, y]) => [+x.toFixed(2), +y.toFixed(2)]), ...(engine.timing && { parts: engine.timing }) };
+    recent.push(rec);
+    while (recent.length && recent[0].t < t0 - 1000) recent.shift();
+    if (test) test.frames.push(rec);
+    $('hud').textContent = `${engine.name}\n${recent.length} fps  ${(recent.reduce((a, r) => a + r.ms, 0) / recent.length).toFixed(1)} ms\n${corners ? 'TRACKING' : 'searching'}${test ? `\n${test.kind} test…` : ''}`;
+    i++;
+  }
+}
+
+function stop() {
+  running = false;
+  engine?.dispose();
+  engine = null;
+  stream?.getTracks().forEach((t) => t.stop());
+  stream = null;
+  $('start').disabled = !target;
+  $('stop').disabled = $('still').disabled = $('move').disabled = true;
+  $('engine').disabled = false;
+  status('Stopped.');
+}
+
+// ---- Tests -------------------------------------------------------------------------------
+function summarize(kind, frames, seconds, camCount) {
+  const tracked = frames.filter((f) => f.corners);
+  let losses = 0;
+  for (let k = 1; k < frames.length; k++) if (frames[k - 1].corners && !frames[k].corners) losses++;
+  // Jitter: RMS frame-to-frame corner movement over consecutive tracked frames. Meaningful in the
+  // still test, where true motion is ~0; in the moving test it includes real motion.
+  let sq = 0, n = 0, diagSum = 0;
+  for (let k = 1; k < frames.length; k++) {
+    const a = frames[k - 1].corners, b = frames[k].corners;
+    if (!a || !b) continue;
+    for (let c = 0; c < 4; c++) { sq += (a[c][0] - b[c][0]) ** 2 + (a[c][1] - b[c][1]) ** 2; n++; }
+    diagSum += (Math.hypot(b[2][0] - b[0][0], b[2][1] - b[0][1]) + Math.hypot(b[3][0] - b[1][0], b[3][1] - b[1][1])) / 2;
+  }
+  const jitter = n ? Math.sqrt(sq / n) : NaN;
+  const diag = diagSum / Math.max(n / 4, 1);
+  let range = NaN;
+  if (tracked.length > 1) {
+    range = Math.max(...[0, 1, 2, 3].map((c) => Math.hypot(
+      Math.max(...tracked.map((f) => f.corners[c][0])) - Math.min(...tracked.map((f) => f.corners[c][0])),
+      Math.max(...tracked.map((f) => f.corners[c][1])) - Math.min(...tracked.map((f) => f.corners[c][1])))));
+  }
+  const ms = frames.map((f) => f.ms).sort((x, y) => x - y);
+  return {
+    engine: engine.name, test: kind, seconds,
+    engineFps: +(frames.length / seconds).toFixed(1),
+    cameraFps: camCount ? +(camCount / seconds).toFixed(1) : null,
+    msMean: +(ms.reduce((x, y) => x + y, 0) / Math.max(ms.length, 1)).toFixed(1),
+    msP95: ms.length ? +ms[Math.floor(ms.length * 0.95)].toFixed(1) : null,
+    busyMsMean: +(frames.reduce((x, f) => x + f.busyMs, 0) / Math.max(frames.length, 1)).toFixed(1),
+    ...(frames[0]?.parts && {  // 8th Wall only: mean upload ms; per pass [pre-render ms, post-render ms]
+      uploadMsMean: +(frames.reduce((x, f) => x + f.parts.uploadMs, 0) / frames.length).toFixed(1),
+      gpuWaitMsMean: +(frames.reduce((x, f) => x + f.parts.gpuWaitMs, 0) / frames.length).toFixed(1),
+      gpuWaitCallsMean: +(frames.reduce((x, f) => x + f.parts.gpuWaitCalls, 0) / frames.length).toFixed(1),
+      tickMsMean: frames[0].parts.tickMs.map((_, k) => +(frames.reduce((x, f) => x + f.parts.tickMs[k], 0) / frames.length).toFixed(1)),
+    }),
+    camera: cameraInfo,
+    trackedPct: +(100 * tracked.length / Math.max(frames.length, 1)).toFixed(1),
+    losses, jitterPx: +jitter.toFixed(2), jitterPctDiag: +(100 * jitter / diag).toFixed(3), rangePx: +range.toFixed(1),
+  };
+}
+
+async function runTest(kind, seconds) {
+  if (!running || test) return;
+  $('still').disabled = $('move').disabled = true;
+  test = { kind, frames: [] };
+  const cam0 = camFrames;
+  for (let s = seconds; s > 0 && running; s--) { status(`${kind} test: ${s} s left`); await new Promise((r) => setTimeout(r, 1000)); }
+  const frames = test.frames;
+  test = null;
+  if (!running || !engine) return;
+  const r = summarize(kind, frames, seconds, camFrames - cam0);
+  results.push({ ...r, frames });
+  $('results').insertAdjacentHTML('beforeend', `<tr><td>${r.engine}</td><td>${r.test}</td><td>${r.engineFps}</td><td>${r.msMean}</td><td>${r.trackedPct}%</td><td>${r.losses}</td><td>${r.jitterPx}</td><td>${r.jitterPctDiag}</td><td>${r.rangePx}</td></tr>`);
+  status(`${kind} test done.`);
+  $('still').disabled = $('move').disabled = false;
+}
+
+$('start').onclick = start;
+$('stop').onclick = stop;
+$('still').onclick = () => runTest('still', 5);
+$('move').onclick = () => runTest('moving', 10);
+$('save').onclick = () => {
+  const blob = new Blob([JSON.stringify({ date: new Date().toISOString(), userAgent: navigator.userAgent, camera: cameraInfo, results, log }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `live-compare-${Date.now()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+};
+if (!navigator.mediaDevices?.getUserMedia) status('This browser has no camera access here. Open the page over HTTPS in Chrome or Safari.');
+
+// ?target=<image url> preloads a target (handy for a ready-to-test link).
+// ?auto=<engine>&test=still|moving&seconds=N starts and runs one test unattended (used for automated
+// checks with Chrome's fake camera); the summary is posted to /api/log when served by bench-web/server.py.
+const q = new URLSearchParams(location.search);
+if (q.get('target')) {
+  try {
+    target = await prepareTarget(await (await fetch(q.get('target'))).blob());
+    $('start').disabled = false;
+    status('Target loaded from link. Choose an engine and press Start.');
+  } catch (err) { status('Could not load target from link: ' + err.message); }
+}
+if (q.get('auto') && target) {
+  $('engine').value = q.get('auto');
+  await start();
+  await new Promise((r) => setTimeout(r, 2000));  // let detection settle before measuring
+  await runTest(q.get('test') || 'still', +(q.get('seconds') || 5));
+  fetch('/api/log', { method: 'POST', body: 'DONE ' + JSON.stringify(results.map(({ frames, ...r }) => r)) });
+}
+</script>
+</body>
+</html>

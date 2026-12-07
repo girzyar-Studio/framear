@@ -1,0 +1,14 @@
+tools/phase0/out/
+__pycache__/
+node_modules/
+.claude/settings.local.json
+site/
+site.zip
+node_modules/
+dist/
+test-results/
+playwright-report/
+apps/bench/clips/
+
+# Business plan and research: kept on this PC, not published (founder, 2026-12-07)
+docs/research/

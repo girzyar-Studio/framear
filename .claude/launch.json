@@ -1,0 +1,24 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "device-probe",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "tools/device-probe"],
+      "port": 8765
+    },
+    {
+      "name": "bench-web",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["tools/bench-web/server.py"],
+      "port": 8766,
+      "url": "http://localhost:8766"
+    },
+    {
+      "name": "site",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8768", "--directory", "site"],
+      "port": 8768
+    }
+  ]
+}

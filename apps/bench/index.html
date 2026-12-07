@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FrameAR tracking benchmark</title>
+</head>
+<body>
+<h1>FrameAR tracking benchmark</h1>
+<p>Driven by <code>corepack pnpm bench</code> (see apps/bench/README.md). <span id="status" role="status"></span></p>
+<canvas id="view" width="640" height="480"></canvas>
+
+<script type="module">
+// Grown from tools/bench-web/index.html (Phase 0). A clip folder holds frames/0000.jpg..., target.png and
+// target_luminance.png; the runner passes its URL (Vite serves repo files under /@fs/).
+const mindar = () => import('./src/mindar.js'); // loaded only when asked for: it pulls MindAR from jsDelivr
+import { ImageTracker, TARGET_CORNERS, toPixels } from '@framear/tracking-image';
+
+const canvas = document.getElementById('view');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+const status = (t) => (document.getElementById('status').textContent = t);
+const loadImage = (src) => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fail(new Error('cannot load ' + src)); i.src = src; });
+
+// JPEG frames, not a video: video seeking is not frame-exact (Phase 0 finding).
+const frame = async (base, i) => {
+  ctx.drawImage(await loadImage(`${base}frames/${String(i).padStart(4, '0')}.jpg`), 0, 0, canvas.width, canvas.height);
+  return canvas;
+};
+
+async function runClip(clip, base, { frames: frameCount, fps, width = 640, height = 480 }, engines) {
+  canvas.width = width; canvas.height = height;
+  const needMindAR = engines.some((e) => e.startsWith('mindar'));
+  const compiled = needMindAR ? await (await mindar()).compileTarget(await loadImage(base + 'target.png')) : null;
+  const out = {};
+  for (const name of engines) {
+    status(`${clip}: ${name}`);
+    const engine = name.startsWith('8thwall')
+      ? await create8thWall(clip, base, name === '8thwall-1tick' ? 1 : 2)
+      : await (await mindar()).createMindAR(name, compiled, { width: canvas.width, height: canvas.height }, await frame(base, 0));
+    // Engines with pipeline latency L return frame i-L's pose at step i: feed L extra copies of the
+    // last frame, then credit each pose to the frame it was computed from.
+    const n = frameCount, lat = engine.latency || 0;
+    const steps = [];
+    for (let i = 0; i < n + lat; i++) {
+      const input = await frame(base, Math.min(i, n - 1));
+      const t0 = performance.now();
+      const corners = await engine.step(input, (i * 1000) / fps);
+      steps.push({ corners, ms: +(performance.now() - t0).toFixed(3) });
+    }
+    engine.dispose();
+    out[name] = { engine: name, frames: steps.slice(lat).map((s, i) => ({ corners: s.corners, ms: steps[i].ms })) };
+  }
+  return out;
+}
+
+// The product tracker (packages/tracking-image) behind the bench's engine interface: step() returns pixel corners.
+async function create8thWall(clip, base, ticks) {
+  const tracker = new ImageTracker(canvas, { id: clip, luminanceUrl: `${base}target_luminance.png` }, { ticks });
+  let error = null;
+  tracker.onError = (e) => (error ??= e);
+  await tracker.start();
+  return {
+    latency: tracker.latency,
+    async step(_input, tMs) {
+      const [pose] = tracker.processFrame(tMs);
+      if (error) throw error;
+      return pose ? toPixels(tracker.projection, pose.matrix, TARGET_CORNERS, canvas.width, canvas.height) : null;
+    },
+    dispose: () => tracker.stop(),
+  };
+}
+
+// Called by e2e/bench.spec.ts: one clip at a time, returns predictions in score.py's format.
+window.benchClip = runClip;
+status('Ready.');
+</script>
+</body>
+</html>

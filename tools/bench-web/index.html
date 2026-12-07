@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FrameAR browser benchmark harness</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; color: #111; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff; }
+  button:disabled { opacity: .5; }
+  label { margin-right: 14px; }
+  table { border-collapse: collapse; margin-top: 12px; }
+  td, th { border-bottom: 1px solid #e5e7eb; padding: 4px 10px; text-align: left; }
+  canvas { border: 1px solid #ccc; margin-top: 12px; max-width: 100%; }
+</style>
+</head>
+<body>
+<h1>FrameAR browser benchmark harness</h1>
+<p>Plays each synthetic sequence frame by frame into each engine, then saves <code>pred-&lt;engine&gt;.json</code> next to the ground truth. Score with <code>python tools/phase0/score.py --all tools/phase0/out</code>.</p>
+<div id="engines"></div>
+<p><button id="run">Run selected</button> <span id="status" role="status"></span></p>
+<table><thead><tr><th>sequence</th><th>engine</th><th>frames with pose</th><th>ms/frame</th></tr></thead><tbody id="results"></tbody></table>
+<canvas id="view" width="640" height="480"></canvas>
+
+<script type="module">
+import { MINDAR_CONFIGS, compileTarget, createMindAR } from './mindar.js';
+import { create8thWall } from './eighthwall.js';
+
+const ENGINES = [...Object.keys(MINDAR_CONFIGS), '8thwall', '8thwall-1tick'];
+const canvas = document.getElementById('view');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+const status = (t) => (document.getElementById('status').textContent = t);
+
+document.getElementById('engines').innerHTML = ENGINES.map((e) => `<label><input type="checkbox" value="${e}" checked> ${e}</label>`).join('');
+
+const loadImage = (src) => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
+
+// Frames are JPEG files (same files the Python tools read). Video seeking was not frame-exact in a
+// hidden/background tab, and codec colour conversion differed from OpenCV.
+const openFrames = (base) => ({
+  async frame(i) {
+    ctx.drawImage(await loadImage(`${base}frames/${String(i).padStart(4, '0')}.jpg`), 0, 0, canvas.width, canvas.height);
+    return canvas;
+  },
+});
+
+async function runSequence(seq, engines) {
+  const base = `../phase0/out/${seq}/`;
+  const gt = await (await fetch(base + 'gt.json')).json();
+  const video = openFrames(base);
+  const target = await loadImage(base + 'target.png');
+  const compiled = engines.some((e) => e.startsWith('mindar')) ? await compileTarget(target) : null;
+  const summary = [];
+  for (const name of engines) {
+    status(`${seq}: ${name} — starting`);
+    const engine = name.startsWith('8thwall')
+      ? await create8thWall(seq, canvas, new URL(`${base}target_luminance.png`, location.href).href, () => {}, name === '8thwall-1tick' ? 1 : 2)
+      : await createMindAR(name, compiled, { width: canvas.width, height: canvas.height }, await video.frame(0));
+    // Engines with pipeline latency L return frame i-L's pose at step i: feed L extra copies of the
+    // last frame, then credit each pose to the frame it was computed from.
+    const n = gt.frames.length, lat = engine.latency || 0;
+    const outs = [];
+    for (let i = 0; i < n + lat; i++) {
+      const input = await video.frame(Math.min(i, n - 1));
+      const t0 = performance.now();
+      const corners = await engine.step(input, (i * 1000) / gt.fps);
+      outs.push({ corners, ms: +(performance.now() - t0).toFixed(3) });
+      if (i % 60 === 0) { status(`${seq}: ${name} frame ${i}/${n}`); if (params.has('auto')) log(`${seq} ${name} frame ${i}`); }
+    }
+    const frames = outs.slice(lat).map((o, i) => ({ corners: o.corners, ms: outs[i].ms }));
+    engine.dispose();
+    const r = await fetch(`/api/pred?seq=${seq}&engine=${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ engine: name, frames }) });
+    if (!r.ok) throw new Error(`save failed for ${seq}/${name}: ${r.status}`);
+    const withPose = frames.filter((f) => f.corners).length;
+    const msMean = frames.reduce((a, f) => a + f.ms, 0) / frames.length;
+    summary.push({ seq, engine: name, withPose, msMean });
+    document.getElementById('results').insertAdjacentHTML('beforeend', `<tr><td>${seq}</td><td>${name}</td><td>${withPose}/${frames.length}</td><td>${msMean.toFixed(1)}</td></tr>`);
+  }
+  return summary;
+}
+
+// Also callable from automation: await window.runBench({sequences: ['slow'], engines: ['mindar-raw']})
+window.runBench = async ({ sequences, engines } = {}) => {
+  const all = await (await fetch('/api/sequences')).json();
+  sequences ??= all;
+  engines ??= [...document.querySelectorAll('#engines input:checked')].map((i) => i.value);
+  const out = [];
+  for (const seq of sequences) out.push(...(await runSequence(seq, engines)));
+  status('Done.');
+  return out;
+};
+
+document.getElementById('run').onclick = async (e) => {
+  e.target.disabled = true;
+  try { await window.runBench(); } catch (err) { status('Error: ' + err.message); console.error(err); }
+  e.target.disabled = false;
+};
+
+// Headless mode: ?auto&sequences=a,b&engines=x,y — runs immediately and reports to the server log.
+const log = (msg) => fetch('/api/log', { method: 'POST', body: String(msg) });
+const params = new URLSearchParams(location.search);
+if (params.has('auto')) {
+  addEventListener('error', (e) => log('ERROR ' + e.message));
+  addEventListener('unhandledrejection', (e) => log('ERROR ' + (e.reason?.stack || e.reason)));
+  const list = (k) => { const v = params.get(k)?.split(',').filter(Boolean); return v?.length ? v : undefined; }; // empty = all
+  window.runBench({ sequences: list('sequences'), engines: list('engines') })
+    .then((r) => log('DONE ' + JSON.stringify(r)), (err) => log('ERROR ' + (err.stack || err)));
+} else {
+  status('Ready.');
+}
+</script>
+</body>
+</html>

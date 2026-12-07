@@ -1,0 +1,32 @@
+import { defineConfig } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync } from 'node:fs';
+
+// Tracking test input: the synthetic 'static' clip (exact photo corners known) as Chrome's simulated
+// camera. Paths are relative to the repo root, where `corepack pnpm e2e` runs.
+if (!existsSync('tools/phase0/out/static/gt.json')) execFileSync('python', ['tools/phase0/synth.py', '--seed', '7', '--out', 'tools/phase0/out'], { stdio: 'inherit' });
+if (!existsSync('test-results/static.y4m')) {
+  mkdirSync('test-results', { recursive: true });
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', '30', '-i', 'tools/phase0/out/static/frames/%04d.jpg', '-frames:v', '30', '-pix_fmt', 'yuv420p', 'test-results/static.y4m']);
+}
+
+// Uses the Chrome already installed on this machine (no Playwright browser download) with its
+// built-in fake camera. A fake camera proves the page works end to end, not that tracking or
+// performance are right on a phone — that still needs a real device.
+export default defineConfig({
+  testDir: 'e2e',
+  timeout: 60_000,
+  workers: 1, // two Chromes sharing the simulated camera cut each other off (TESTING.md)
+  // Right after another test's Chrome closed, the simulated camera sometimes dies within a second (TESTING.md,
+  // KNOWN-ISSUES K2). Retried tests are reported as "flaky", so this stays visible.
+  retries: 2,
+  use: { baseURL: 'https://localhost:5199' }, // browser + fake camera: see the fixture in e2e/playground.spec.ts
+  webServer: {
+    // Test the built page (what a phone gets), not the dev server, which can reload the page mid-test.
+    command: 'vite build apps/playground && vite preview apps/playground --port 5199 --strictPort',
+    cwd: '../..',
+    url: 'https://localhost:5199',
+    ignoreHTTPSErrors: true,
+    reuseExistingServer: false,
+  },
+});

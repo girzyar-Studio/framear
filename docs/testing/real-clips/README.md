@@ -1,0 +1,54 @@
+# Real phone clips — benchmark baseline (Phase 2.5, 2026-12-04)
+
+> The clips and target images stay on the founder's PC (`apps/bench/clips/`, never uploaded): they show third-party artwork and people.
+
+## Footage
+- Founder's Android, Brave, playground **Record 10 s** button: 4 clips, VP8 WebM, 720x1280, ~60 fps, ~8.5 Mbit/s, 10 s each (`framear-clip-2026-12-04-17-17-50 / 18-27 / 18-46 / 19-05.webm`, kept by the founder; ~43 MB, not in git).
+- The "print" was the design shown on the PC monitor (yellow "Summer is Blonde" circle), not paper.
+- Target: no original image file was available, so the target was cut from the still clip (frame at 3 s, keystone removed using the white square's top and bottom edges): `apps/bench/clips/targets/target-2026-12-04.png`. Re-import: `corepack pnpm bench:import CLIP.webm apps/bench/clips/targets/target-2026-12-04.png --name android_still` (likewise `android_slow`, `android_fast`, `android_covered`).
+- Bench input: 30 fps, 360x640 (long side 640, as on phones in Phase 0), run as an emulated portrait Android phone.
+
+## Results (engine input pixels; baseline: `docs/testing/bench-baseline-real.json`)
+
+| clip | engine | tracked | losses | first found | shake px | biggest jump px |
+|---|---|---|---|---|---|---|
+| still (phone resting) | 8thwall | 98 % | 1 | 100 ms | **0.48** | 4 |
+| | mindar-default | 98 % | 0 | 167 ms | 3.02 | 17 |
+| slow | 8thwall | 76 % | 10 | 100 ms | 7.3 | 44 |
+| | mindar-default | 71 % | 6 | 200 ms | 82.3 | **3627** (20 jumps > 40 px) |
+| fast | 8thwall | 10 % | 3 | 100 ms | 4.9 | 30 |
+| | mindar-default | 12 % | 1 | 167 ms | 7.0 | 28 |
+| partly covered by hand | 8thwall | 91 % | 3 | 100 ms | 6.5 | 271 |
+| | mindar-default | 82 % | 2 | 167 ms | 7.3 | 51 |
+
+## What it shows
+1. **Phone resting: 8th Wall is ~6x steadier than MindAR** (0.48 vs 3.0 px) — same direction as Phase 0.
+2. **MindAR jumps to wrong positions while moving** (slow clip: 20 jumps over 40 px, one of 3,600 px). 8th Wall's largest was 44 px. This is the "unstable" behaviour FrameAR must avoid.
+3. **8th Wall's 3-frame dropout right after first detection is confirmed on real footage** (frames 6–8 in all 4 clips, as in Phase 0). Visible to users as a brief flicker at the start. Phase 3 item.
+4. **Fast movement: both engines lose the target after ~1.5 s and never find it again** in the remaining 8.5 s; many of those frames are heavily blurred. Recovery after fast motion is the weakest point of both.
+5. Moving-clip shake includes real hand motion the 7-frame average does not remove; compare engines and runs, not absolute values.
+
+## Limits
+- One phone, one session, a monitor instead of paper (no paper texture, but screen glare and pixel pattern).
+- The target was taken from the same footage, which may flatter both engines slightly versus a clean original file.
+- "tracked" counts all frames, including any where the design was out of view (not measured).
+- Desktop ms/frame; phone speed not measured here.
+
+---
+
+# Second set — 2026-12-07 (founder's Android, Record button)
+
+- 3 clips, VP8 720x1280, 10 s each (`framear-clip-2026-12-07-13-48-17 / -29 / -42.webm`, kept by the founder): a round illustration shown on a laptop screen. Bench names `dec7_handheld`, `dec7_moving`, `dec7_angled`; scored with the Phase 3 `ImageTracker` (start-flicker bridge on).
+- Target: no image file was sent; cut from the handheld clip (sharpest near-frontal frame; the circle's outline fitted and made round, then the largest 3:4 area inside it, 375x500): `apps/bench/clips/targets/target-2026-12-07.png`. Re-import: `corepack pnpm bench:import CLIP.webm apps/bench/clips/targets/target-2026-12-07.png --name dec7_handheld` (etc.).
+
+| clip | engine | tracked | losses | shake px | jumps > 40 px |
+|---|---|---|---|---|---|
+| handheld, facing the screen | 8thwall | 76 % | 4 | **2.4** | 0 |
+| | mindar-default | 78 % | 2 | 17.2 | 4 (max 691) |
+| moving | 8thwall | 47 % | 16 | 5.8 | 0 |
+| | mindar-default | 46 % | 8 | 18.3 | 7 |
+| steep angle + glare | 8thwall | **13 %** (first 1.3 s only) | 1 | 7.0 | 0 |
+| | mindar-default | **51 %** (found again at 6 s) | 2 | 13.2 | 6 (max 119) |
+
+What it shows: 8th Wall again never jumps to wrong positions and is far steadier; **but it does not find the picture again at steep angles with glare, where MindAR does** (KNOWN-ISSUES K13). Both lose the picture for ~2 s in the handheld clip (frames ~197–251). Limits as above: one phone, a screen not paper, target cut from the footage.
+

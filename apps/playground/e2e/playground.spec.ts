@@ -1,0 +1,132 @@
+import { test as base, expect, type Page } from '@playwright/test';
+
+// Each test gets its own Chrome: Chrome's simulated camera is shared by all pages of one browser and
+// was seen to refuse a new page ("Requested device not found") right after another page used it.
+// A phone has one page using its camera, so one browser per test matches the real case.
+const test = base.extend<{ page: Page }>({
+  page: async ({ playwright, baseURL }, use) => {
+    const browser = await playwright.chromium.launch({
+      channel: 'chrome',
+      args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+    });
+    const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } });
+    await use(await context.newPage());
+    await browser.close();
+  },
+});
+
+type State = { frames: number; video: number[]; error: string; tracking: boolean; corners: number[][]; trackMs: number; poseTime: number; pictureTime: number };
+const state = (page: Page) => page.evaluate(() => (window as unknown as { __playground: State }).__playground);
+
+async function start(page: Page) {
+  await page.goto('/');
+  await expect(page.locator('#caps tr')).toHaveCount(7); // capability list filled before Start
+  await page.getByRole('button', { name: 'Start camera' }).click();
+  await expect(page.locator('#status')).toContainText('Running');
+}
+
+test('camera starts and the 3D scene keeps drawing', async ({ page }) => {
+  await start(page);
+  const first = await state(page);
+  await page.waitForTimeout(1000);
+  const later = await state(page);
+  expect(later.error).toBe('');
+  expect(later.video[0]).toBeGreaterThan(0);
+  expect(later.video[1]).toBeGreaterThan(0);
+  expect(later.frames - first.frames).toBeGreaterThan(20); // drawing continuously (~60/s headed, fewer headless)
+  // Video and 3D canvas must actually cover the screen (a blank screen once passed the checks above).
+  for (const sel of ['video', 'canvas']) {
+    const box = await page.locator(`#stage ${sel}`).boundingBox();
+    expect(box?.width).toBe(390);
+    expect(box?.height).toBe(844);
+  }
+  await page.screenshot({ path: 'test-results/playground.png' });
+});
+
+// fixme: Chrome's simulated camera refuses to reopen in the same page in ~7 of 12 runs (2026-12-04).
+// Checked on a real phone instead (KNOWN-ISSUES K6). To try it: change `test.fixme` to `test` and run `corepack pnpm e2e`.
+test.fixme('camera reopens after the page is hidden and shown again', async ({ page }) => {
+  await start(page);
+  // Simulate the phone stopping the camera on app switch, then the page becoming visible.
+  await page.evaluate(() => (document.querySelector('video')!.srcObject as MediaStream).getTracks().forEach((t) => t.stop()));
+  await page.waitForTimeout(500); // a real app switch takes far longer than this
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect.poll(() => page.evaluate(() => {
+    const s = document.querySelector('video')!.srcObject as MediaStream;
+    return s.getVideoTracks()[0].readyState;
+  })).toBe('live');
+  expect((await state(page)).error).toBe('');
+});
+
+test.describe(() => {
+  // The check below names the test-rig case where the simulated camera dies (retries: playwright.config.ts).
+  test('Record 10 s saves a video of the camera', async ({ page }) => {
+    test.setTimeout(60_000);
+    await start(page);
+    await page.waitForTimeout(1000);
+    const track = () => page.evaluate(() => (document.querySelector('video')!.srcObject as MediaStream).getVideoTracks()[0].readyState);
+    expect(await track(), 'simulated camera ended before recording (test rig problem, not the page)').toBe('live');
+    const download = page.waitForEvent('download', { timeout: 20_000 });
+    await page.getByRole('button', { name: 'Record 10 s' }).click();
+    await expect(page.locator('#status')).toContainText('Recording');
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^framear-clip-.*\.(webm|mp4)$/);
+    await file.saveAs(`test-results/${file.suggestedFilename()}`); // kept for a manual bench:import check
+    await expect(page.locator('#status')).toContainText('Saved');
+    expect((await state(page)).error).toBe(''); // also fails if the recording stopped early
+  });
+});
+
+// Synthetic 'static' clip as the camera (made by playwright.config.ts). Its photo sits still at these
+// exact corners in the 640x480 frame (tools/phase0/out/static/gt.json): TL, TR, BR, BL.
+const STATIC_CORNERS = [[204.2, 101.8], [428.8, 73.6], [453.8, 399.8], [213.3, 403.3]];
+
+// Desktop, and an Android phone held sideways (8th Wall reads orientation from the screen: KNOWN-ISSUES K9).
+const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36';
+for (const [name, device] of [
+  ['desktop', {}],
+  ['phone held sideways', { isMobile: true, hasTouch: true, userAgent: ANDROID_UA, screen: { width: 640, height: 480 } }],
+] as const) test(`Track mode draws the outline on the photo (${name})`, async ({ playwright, baseURL }) => {
+  test.setTimeout(90_000);
+  const repo = test.info().config.rootDir.replaceAll('\\', '/').replace(/apps\/playground\/e2e\/?$/, ''); // Chrome needs absolute paths
+  const browser = await playwright.chromium.launch({
+    channel: 'chrome',
+    args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${repo}test-results/static.y4m`],
+  });
+  // Same size as the frame, so screen pixels = frame pixels (no cover crop).
+  const page = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 640, height: 480 }, ...device })).newPage();
+  try {
+    await page.goto('/');
+    await page.locator('#photo').setInputFiles(`${repo}tools/phase0/out/static/target.png`);
+    await page.getByRole('button', { name: 'Start camera' }).click();
+    await expect(page.locator('#status')).toContainText('Tracking', { timeout: 45_000 });
+    await expect.poll(async () => (await state(page)).tracking, { timeout: 20_000 }).toBe(true);
+    await page.waitForTimeout(1000); // let the engine settle past its first-detection dropout
+    const s = await state(page);
+    expect(s.error).toBe('');
+    expect(s.tracking).toBe(true);
+    expect(s.pictureTime, 'picture on screen is from the same camera frame as the outline (K12)').toBe(s.poseTime);
+    s.corners.forEach(([x, y], i) => {
+      expect(Math.abs(x - STATIC_CORNERS[i][0]), `corner ${i} x`).toBeLessThan(4);
+      expect(Math.abs(y - STATIC_CORNERS[i][1]), `corner ${i} y`).toBeLessThan(4);
+    });
+    await page.screenshot({ path: `test-results/tracking-${name.replaceAll(' ', '-')}.png` });
+    // The camera picture is drawn (a black background once passed the checks above): sample the screenshot.
+    const lit = await page.evaluate(async (png) => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + png; await img.decode();
+      const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+      const g = cv.getContext('2d')!; g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, img.width, 200).data; // top part: picture only, no buttons
+      let bright = 0; for (let i = 0; i < d.length; i += 4) bright += d[i] + d[i + 1] + d[i + 2] > 150 ? 1 : 0;
+      return bright / (d.length / 4);
+    }, (await page.screenshot()).toString('base64'));
+    expect(lit, 'share of bright pixels in the camera picture').toBeGreaterThan(0.3);
+    // Speed line and report for the phone session (Phase 3.5).
+    await expect(page.locator('#stats')).toContainText('ms/frame');
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download report' }).click();
+    expect((await download).suggestedFilename()).toMatch(/^framear-report-.*\.json$/);
+  } finally {
+    await browser.close();
+  }
+});

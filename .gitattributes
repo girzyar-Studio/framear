@@ -1,0 +1,2 @@
+# Pinned third-party engine: keep byte-identical (sha256 in its README)
+packages/tracking-image/vendor/** -text

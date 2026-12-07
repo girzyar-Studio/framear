@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrameAR device probe</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0; padding: 16px; max-width: 720px; color: #111; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.note { color: #555; margin: 0 0 16px; }
+  button { font: inherit; padding: 10px 14px; margin: 4px 4px 4px 0; border-radius: 8px; border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff; }
+  button.secondary { background: #fff; color: #1d4ed8; }
+  button:disabled { opacity: .5; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  td { border-bottom: 1px solid #e5e7eb; padding: 6px 4px; vertical-align: top; word-break: break-word; }
+  td:first-child { color: #555; width: 42%; }
+  .yes { color: #047857; font-weight: 600; } .no { color: #b91c1c; font-weight: 600; }
+  video { width: 100%; background: #000; border-radius: 8px; margin-top: 8px; }
+  #status { min-height: 1.4em; color: #1d4ed8; }
+</style>
+</head>
+<body>
+<h1>FrameAR device probe</h1>
+<p class="note">Phase 0 tool (P0-7 / P0-2). Open on each phone, in each browser (Chrome, Safari, and inside Instagram / WhatsApp). Needs HTTPS.</p>
+
+<button id="btnCam">Test camera</button>
+<button id="btnXR" class="secondary">Test WebXR AR session</button>
+<button id="btnRec" class="secondary" disabled>Record 10 s clip</button>
+<button id="btnSave" class="secondary">Download report</button>
+<div id="status" role="status"></div>
+<video id="video" playsinline muted hidden></video>
+<table><tbody id="rows"></tbody></table>
+
+<script>
+const report = {};
+const rows = document.getElementById('rows');
+const status = (t) => (document.getElementById('status').textContent = t);
+
+function set(key, value) {
+  report[key] = value;
+  let tr = document.getElementById('r-' + key);
+  if (!tr) {
+    tr = document.createElement('tr');
+    tr.id = 'r-' + key;
+    tr.innerHTML = '<td></td><td></td>';
+    tr.firstChild.textContent = key;
+    rows.appendChild(tr);
+  }
+  const cell = tr.lastChild;
+  cell.className = value === true ? 'yes' : value === false ? 'no' : '';
+  cell.textContent = typeof value === 'object' ? JSON.stringify(value) : String(value);
+}
+
+// --- Static capability checks -------------------------------------------
+async function staticChecks() {
+  const ua = navigator.userAgent;
+  set('date', new Date().toISOString());
+  set('userAgent', ua);
+  set('inAppBrowser', /Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line\/|Snapchat/i.test(ua) ? ua.match(/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line|Snapchat/i)[0] : 'none detected');
+  set('secureContext', window.isSecureContext);
+  set('screen', `${screen.width}x${screen.height} @${devicePixelRatio}x`);
+  set('cpuCores', navigator.hardwareConcurrency ?? 'unknown');
+  set('deviceMemoryGB', navigator.deviceMemory ?? 'unknown (Safari never reports)');
+  set('getUserMedia', !!navigator.mediaDevices?.getUserMedia);
+  set('MediaRecorder', typeof MediaRecorder !== 'undefined');
+  set('requestVideoFrameCallback', 'requestVideoFrameCallback' in HTMLVideoElement.prototype);
+  set('deviceOrientationRequestPermissionAPI',typeof DeviceOrientationEvent?.requestPermission === 'function');
+  // WebKit's documented AR Quick Look feature detection.
+  set('arQuickLook', document.createElement('a').relList.supports?.('ar') ?? false);
+
+  const gl2 = document.createElement('canvas').getContext('webgl2');
+  set('webgl2', !!gl2);
+  if (gl2) {
+    set('maxTextureSize', gl2.getParameter(gl2.MAX_TEXTURE_SIZE));
+    const dbg = gl2.getExtension('WEBGL_debug_renderer_info');
+    set('gpu', dbg ? gl2.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'hidden');
+  }
+
+  // Minimal module using a v128 instruction; validates only if WASM SIMD is supported.
+  const simd = new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]);
+  set('wasmSimd', typeof WebAssembly === 'object' && WebAssembly.validate(simd));
+  set('wasmThreads (crossOriginIsolated)', !!window.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined');
+  set('offscreenCanvasWebGLInWorker', await workerGLCheck());
+
+  set('navigator.xr', !!navigator.xr);
+  if (navigator.xr) {
+    for (const mode of ['immersive-ar', 'immersive-vr']) {
+      try { set(mode, await navigator.xr.isSessionSupported(mode)); }
+      catch (e) { set(mode, 'error: ' + e.message); }
+    }
+  }
+}
+
+function workerGLCheck() {
+  const src = `try { const c = new OffscreenCanvas(1, 1);
+    postMessage(c.getContext('webgl2') ? 'webgl2' : c.getContext('webgl') ? 'webgl1' : false);
+  } catch (e) { postMessage(false); }`;
+  return new Promise((resolve) => {
+    try {
+      const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      w.onmessage = (e) => { resolve(e.data); w.terminate(); };
+      w.onerror = () => resolve(false);
+      setTimeout(() => resolve('timeout'), 3000);
+    } catch { resolve(false); }
+  });
+}
+
+// --- Camera ---------------------------------------------------------------
+let stream = null;
+const video = document.getElementById('video');
+
+async function testCamera() {
+  status('Requesting camera…');
+  const t0 = performance.now();
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+    });
+  } catch (e) {
+    set('camera', `${e.name}: ${e.message}`);
+    status('Camera failed.');
+    return;
+  }
+  video.srcObject = stream;
+  video.hidden = false;
+  await video.play();
+  set('cameraStartMs', Math.round(performance.now() - t0));
+  const track = stream.getVideoTracks()[0];
+  set('cameraLabel', track.label);
+  const s = track.getSettings();
+  set('cameraSettings', { width: s.width, height: s.height, frameRate: s.frameRate, facingMode: s.facingMode });
+  if (track.getCapabilities) {
+    const c = track.getCapabilities();
+    set('cameraCapabilities', { width: c.width, height: c.height, frameRate: c.frameRate, zoom: c.zoom, focusMode: c.focusMode });
+  }
+  set('deliveredFps', await measureFps(3000));
+  document.getElementById('btnRec').disabled = false;
+  status('Camera OK.');
+}
+
+function measureFps(ms) {
+  return new Promise((resolve) => {
+    if (!('requestVideoFrameCallback' in video)) return resolve('n/a (no requestVideoFrameCallback)');
+    let n = 0, start = null;
+    const tick = (now) => {
+      start ??= now;
+      n++;
+      if (now - start < ms) video.requestVideoFrameCallback(tick);
+      else resolve(Math.round((n - 1) / ((now - start) / 1000) * 10) / 10);
+    };
+    video.requestVideoFrameCallback(tick);
+  });
+}
+
+// --- WebXR session (Android Chrome) -------------------------------------
+async function testXR() {
+  if (!navigator.xr) return set('xrSession', 'no navigator.xr');
+  status('Starting AR session…');
+  try {
+    const session = await navigator.xr.requestSession('immersive-ar', {
+      requiredFeatures: ['hit-test'],
+      optionalFeatures: ['anchors', 'dom-overlay', 'light-estimation', 'depth-sensing'],
+      domOverlay: { root: document.body },
+      depthSensing: { usagePreference: ['cpu-optimized', 'gpu-optimized'], dataFormatPreference: ['luminance-alpha', 'float32'] },
+    });
+    set('xrSession', 'started (hit-test granted)');
+    set('xrEnabledFeatures', session.enabledFeatures ? [...session.enabledFeatures] : 'not reported by browser');
+    await session.end();
+    status('AR session OK.');
+  } catch (e) {
+    set('xrSession', `${e.name}: ${e.message}`);
+    status('AR session failed.');
+  }
+}
+
+// --- Recording clip + motion sensors (P0-2) -----------------------------
+async function record() {
+  if (!stream) return;
+  const btn = document.getElementById('btnRec');
+  btn.disabled = true;
+  if (typeof DeviceOrientationEvent?.requestPermission === 'function') {
+    try { set('motionPermission', await DeviceOrientationEvent.requestPermission()); } catch (e) { set('motionPermission', e.message); }
+  }
+  const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m));
+  set('recorderMime', mime || 'none supported');
+  if (!mime) { btn.disabled = false; return; }
+
+  const chunks = [], motion = [], frames = [];
+  const onMotion = (e) => motion.push({ t: e.timeStamp, a: e.acceleration && [e.acceleration.x, e.acceleration.y, e.acceleration.z], r: e.rotationRate && [e.rotationRate.alpha, e.rotationRate.beta, e.rotationRate.gamma] });
+  const onOrient = (e) => motion.push({ t: e.timeStamp, o: [e.alpha, e.beta, e.gamma] });
+  addEventListener('devicemotion', onMotion);
+  addEventListener('deviceorientation', onOrient);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const t0 = performance.now();
+  let recording = true;
+  // Frame timestamps let motion samples be aligned to video frames later.
+  const onFrame = (now, meta) => { frames.push({ t: now, mediaTime: meta.mediaTime }); if (recording) video.requestVideoFrameCallback(onFrame); };
+  if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(onFrame);
+  rec.start(1000);
+  for (let s = 10; s > 0; s--) { status(`Recording… ${s}s (move the phone as planned)`); await new Promise((r) => setTimeout(r, 1000)); }
+  recording = false;
+  await new Promise((r) => { rec.onstop = r; rec.stop(); });
+  removeEventListener('devicemotion', onMotion);
+  removeEventListener('deviceorientation', onOrient);
+
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+  download(new Blob(chunks, { type: mime }), `clip-${stamp}.${ext}`);
+  download(new Blob([JSON.stringify({ startPerfMs: t0, settings: stream.getVideoTracks()[0].getSettings(), userAgent: navigator.userAgent, frames, motion }, null, 1)], { type: 'application/json' }), `clip-${stamp}.json`);
+  status(`Saved clip (${frames.length} frames, ${motion.length} motion samples).`);
+  btn.disabled = false;
+}
+
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+document.getElementById('btnCam').onclick = testCamera;
+document.getElementById('btnXR').onclick = testXR;
+document.getElementById('btnRec').onclick = record;
+document.getElementById('btnSave').onclick = () => download(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }), `probe-${Date.now()}.json`);
+staticChecks().then(() => status('Static checks done. Tap "Test camera".'), (e) => status('Check error: ' + e.message));
+</script>
+</body>
+</html>

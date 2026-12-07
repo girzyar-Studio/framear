@@ -1,0 +1,37 @@
+# AI session handover
+
+**Last updated:** 2026-12-06
+
+## Where we are
+- **Phase 0 complete.** ADRs 0001–0004 approved by the founder on 2026-12-03 (`docs/decisions/`).
+- **Phase 1 complete (2026-12-04):** verified on the founder's Android phone in Brave (camera 720x1280 @ 60 fps, cube visible, camera returns after app switch; WebXR immersive-ar supported). Workspace (pnpm via `corepack pnpm`), `packages/core`, `packages/renderer-three`, `apps/playground`. See ARCHITECTURE.md, TESTING.md, KNOWN-ISSUES.md.
+- Unit tests 4/4, typecheck, build pass; e2e main test passes 12/12 with one fresh Chrome per test; the camera-reopen e2e test is `fixme` (simulated camera flaky) — check on the phone.
+- **Phase 2 complete (2026-12-04):** `corepack pnpm bench` (apps/bench) reproduces Phase 0 exactly, gate proven; playground **Record 10 s** verified on the founder's Android; 4 real clips scored (`docs/testing/real-clips/README.md`): resting phone 8th Wall 0.48 px shake vs MindAR 3.0; MindAR jumps to wrong positions when moving; 8th Wall 3-frame dropout confirmed (K10); neither recovers after fast motion (K11). Real clips are local only (git-ignored). 
+- **Phase 3 in progress (approved 2026-12-05):** 3.1–3.5 done on the PC: `packages/tracking-image` (own engine copy, `ImageTracker`), playground Track mode, start-flicker bridge (bench baselines updated deliberately, K10), speed line + report + every-second-frame rule. **Waiting: phone session 3.6** (`docs/testing/phase3-phone-session.md`): founder's Android + one iPhone via a hosted copy of the playground. Open: K3 lens, K9 orientation, K11 recovery, K12 one-frame lag.
+- **Hosting (2026-12-07, founder):** public GitHub repo + GitHub Pages via `.github/workflows/pages.yml` (ADR 0004 amendment). Never commit `apps/bench/clips/` (clips, target images with third-party artwork/people). Founder's work email must not appear in public commits: publish under the new GitHub identity.
+- Finding: 8th Wall takes frame orientation from the screen (K9); the bench emulates a portrait phone for portrait clips.
+- Everything under `tools/` is Phase 0 measurement tooling (`tools/phase0/score.py` is also the bench's scorer).
+
+## Decisions to respect
+- Image tracking: 8th Wall open-source engine 0.1.0 (MIT), pinned own copy, behind FrameAR's `TrackingBackend`; MindAR adapter as fallback; never the 8th Wall SLAM binary (ADR 0001).
+- Markerless: `<model-viewer>` first, own Android WebXR module in Phase 6, iPhone = AR Quick Look only (ADR 0002).
+- One pnpm monorepo; start with `core`, `renderer-three`, `apps/playground` (ADR 0003).
+- Hosting free-first: Cloudflare R2 + static web on free plans, own domain the only paid item, no database until Phase 10 (ADR 0004). Founder wants $0/month.
+
+## Founder preferences
+- No more phone test sessions were wanted at the end of Phase 0; keep real-device asks rare and bundled. The founder has an Android phone; iPhones (17 Air, X) were a friend's, reached remotely via the Netlify test site.
+- Plain language, short answers, decisions explained simply.
+
+## Known open risks (carry into later phases)
+- 8th Wall costs 22–31 ms/frame on iPhones (≈9 ms of it likely our canvas→texture upload in Safari; uploading from the video element untested). Phase 3 acceptance check.
+- Instagram/WhatsApp in-app browsers untested (camera and Quick Look). Check before pilot.
+- Camera field of view is estimated, not read from the phone (P0-8 moved to Phase 3).
+- Plain/low-texture photos cannot be tracked by any engine → Studio target-quality score.
+
+## Phase 0 tooling (still works)
+- `python tools/phase0/synth.py --out tools/phase0/out` (dataset, ~1 min, git-ignored); `python tools/bench-web/run_headless.py` (all engines, headless Chrome); `python tools/phase0/score.py --all tools/phase0/out`, `--lag GT PRED`, `--selftest`.
+- Phone pages: `tools/bench-web/live.html` (engine comparison, per-step timing), `tools/device-probe/`; `python tools/build_site.py` → `site/` for upload to a static host; `python tools/serve_lan.py` for same-Wi-Fi testing. `tools/bench-web/analyze_live.py FILE.json` summarises phone results.
+- All phone results: `docs/testing/phone-results.md` (sessions 1–6).
+
+## Rules for resuming
+Read `ROADMAP.md`, then the ADRs. Work phase by phase; do not claim anything works on a phone until it was run on one. Update ROADMAP.md, AI-SESSION.md (and from Phase 1: ARCHITECTURE.md, TESTING.md, KNOWN-ISSUES.md) at the end of each task.
