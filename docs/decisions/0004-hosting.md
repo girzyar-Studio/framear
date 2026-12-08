@@ -63,3 +63,23 @@ The Studio framework and its host are also decided in Phase 9–10: Cloudflare n
 - Chosen over a private repository + Cloudflare Pages: free GitHub Pages needs a public repository. Consequence accepted: code and docs are readable by anyone (not licensed for reuse; README). Clips and target images with third-party artwork or people stay local and are never uploaded.
 - Customer experiences (Phase 4+) still follow this ADR (Cloudflare R2 + own domain) unless decided otherwise.
 
+
+## Amendment — 2026-12-08 (ROADMAP 4.7: where customer experiences live) — **proposed, waiting for the founder**
+Facts checked 2026-12-08 [V]:
+- GitHub Pages "is not intended for or allowed to be used" to run an online business or commercial SaaS ([limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), [terms](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features#pages)). Fine for the test page and demos; **not for the page customers pay for**. Also: 1 GB site limit, 100 GB/month soft bandwidth limit.
+- R2 free tier: 10 GB-month storage, 1 million writes, 10 million reads a month; downloads (egress) free ([pricing](https://developers.cloudflare.com/r2/pricing/)). Storage beyond the free 10 GB rises from $0.015 to $0.0185 per GB-month for new subscriptions from 2027-01-01.
+- The free `r2.dev` address is "for non-production" and rate-limited; production needs a domain added to the same Cloudflare account ([public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/)). CORS rules are set per bucket in the dashboard ([CORS](https://developers.cloudflare.com/r2/buckets/cors/)).
+- Whether turning on R2 asks for a payment card: not stated in the docs — check at sign-up [open].
+
+Proposal (the original plan of this ADR, now with the details):
+| What | Where |
+|---|---|
+| Customer page | `ar.<domain>`: Cloudflare static hosting, built from this repository on every push (Cloudflare connects to GitHub; the founder authorises it) |
+| Customer photos and videos | R2 bucket `framear-media` at `media.<domain>`; one folder per experience with a **random, unguessable name** (e.g. `k7q2m9x4p1z8`), so a link cannot be guessed from another |
+| CORS rule on the bucket | `[{"AllowedOrigins":["https://ar.<domain>"],"AllowedMethods":["GET","HEAD"]}]` (the video is drawn with WebGL, which needs it) |
+| Test page and demo | stay on GitHub Pages |
+
+- The page already supports it (2026-12-08): built with `VITE_CONTENT_URL=https://media.<domain>/`, the link `https://ar.<domain>/?e=<folder>` loads `<folder>/experience.json` and its files from the store. Tested with a stand-in store on another address (`corepack pnpm e2e`).
+- Customer files stay out of the public repository. They are public to whoever has the link (a phone must download them), like an unlisted video. Note [A]: Cloudflare says public buckets serve files by exact address; check at setup that the bucket's file list cannot be read from `media.<domain>`.
+- During the pilot the founder uploads each experience folder in the Cloudflare dashboard (drag and drop). Upload by script comes later, with an access key the founder creates.
+- Founder steps: choose and buy the domain, create the Cloudflare account, turn on R2. Claude can then write the exact click-by-click setup.

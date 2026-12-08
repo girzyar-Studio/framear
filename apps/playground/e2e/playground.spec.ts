@@ -133,7 +133,8 @@ for (const [name, device] of [
 
 // Customer page (apps/viewer, Phase 4): the demo experience's photo is the synthetic 'static' target, which
 // the simulated camera shows. Its photo is 3:4 and the video fills it, so the video's corners are the photo's.
-test('viewer: the demo video plays on the photo', async ({ playwright, baseURL }) => {
+// 'store-demo' is the same experience loaded from the stand-in customer store (another address, CORS).
+for (const name of ['demo', 'store-demo']) test(`viewer: the ${name} video plays on the photo`, async ({ playwright, baseURL }) => {
   test.setTimeout(90_000);
   const repo = test.info().config.rootDir.replaceAll('\\', '/').replace(/apps\/playground\/e2e\/?$/, '');
   const browser = await playwright.chromium.launch({
@@ -144,7 +145,7 @@ test('viewer: the demo video plays on the photo', async ({ playwright, baseURL }
   type Viewer = { ready: boolean; tracking: boolean; playing: boolean; videoTime: number; corners: number[][]; error: string };
   const viewer = () => page.evaluate(() => (window as unknown as { __viewer: Viewer }).__viewer);
   try {
-    await page.goto('/v/?e=demo');
+    await page.goto(`/v/?e=${name}`);
     await page.getByRole('button', { name: 'Tap to start' }).click({ timeout: 30_000 });
     await expect.poll(async () => (await viewer()).playing, { timeout: 45_000 }).toBe(true);
     const t1 = (await viewer()).videoTime;
@@ -157,7 +158,7 @@ test('viewer: the demo video plays on the photo', async ({ playwright, baseURL }
       expect(Math.abs(x - STATIC_CORNERS[i][0]), `video corner ${i} x`).toBeLessThan(4);
       expect(Math.abs(y - STATIC_CORNERS[i][1]), `video corner ${i} y`).toBeLessThan(4);
     });
-    await page.screenshot({ path: 'test-results/viewer.png' });
+    await page.screenshot({ path: `test-results/viewer-${name}.png` });
   } finally {
     await browser.close();
   }

@@ -6,8 +6,11 @@ import { ImageTracker, prepareTarget } from '@framear/tracking-image';
 
 interface Experience { title?: string; photo: string; video: string; fit?: VideoFit; loop?: boolean }
 
-// shortcut: experiences are built into the page from apps/viewer/experiences/ — demo content only, because
-// the repository is public. Customer photos and videos need private hosting first (ROADMAP 4.7).
+// Demo experiences are built into the page from apps/viewer/experiences/ (the repository is public: demo
+// content only). Customer experiences live in a separate store whose address is set when the page is built
+// (VITE_CONTENT_URL, e.g. https://media.example.com/): <store>/<name>/experience.json + its files. The store
+// must allow this page's address (CORS), because the video is drawn with WebGL.
+const CONTENT_URL: string = import.meta.env.VITE_CONTENT_URL ?? '';
 const configs = import.meta.glob<Experience>('../experiences/*/experience.json', { eager: true, import: 'default' });
 const files = import.meta.glob<string>('../experiences/*/*', { eager: true, query: '?url', import: 'default' });
 
@@ -27,31 +30,50 @@ window.addEventListener('error', (e) => show('Something went wrong: ' + e.messag
 window.addEventListener('unhandledrejection', (e) => show('Something went wrong: ' + (e.reason?.message ?? e.reason), true));
 
 const name = new URLSearchParams(location.search).get('e') ?? 'demo';
-const exp = /^[a-z0-9_-]{1,64}$/i.test(name) ? configs[`../experiences/${name}/experience.json`] : undefined;
-const fileUrl = (file: string) => files[`../experiences/${name}/${file}`];
+let fileUrl: (file: string) => string | undefined = () => undefined;
 
-if (!exp || !fileUrl(exp.photo) || !fileUrl(exp.video)) {
-  startBtn.hidden = true;
-  show('This link does not lead to an experience. Please check the link you were sent.', true);
-} else {
+// Built-in demo first, then the customer store. Undefined: no such experience.
+async function findExperience(): Promise<Experience | undefined> {
+  if (!/^[a-z0-9_-]{1,64}$/i.test(name)) return;
+  const local = configs[`../experiences/${name}/experience.json`];
+  if (local) {
+    fileUrl = (file) => files[`../experiences/${name}/${file}`];
+    return local;
+  }
+  if (!CONTENT_URL) return;
+  const folder = new URL(`${name}/`, CONTENT_URL.replace(/\/?$/, '/'));
+  const res = await fetch(new URL('experience.json', folder), { cache: 'no-cache' }).catch(() => undefined);
+  if (!res?.ok) return;
+  const exp = (await res.json().catch(() => undefined)) as Experience | undefined;
+  fileUrl = (file) => new URL(file, folder).href;
+  return typeof exp?.photo === 'string' && typeof exp.video === 'string' ? exp : undefined;
+}
+
+void findExperience().then((exp) => {
+  if (!exp || !fileUrl(exp.photo) || !fileUrl(exp.video)) {
+    startBtn.hidden = true;
+    show('This link does not lead to an experience. Please check the link you were sent.', true);
+    return;
+  }
   $('title').textContent = exp.title ?? '';
   detectCapabilities().then((c) => {
     if (c.inAppBrowser) show(`Opened inside ${c.inAppBrowser}. If the camera does not start, open this link in Chrome or Safari.`, true);
   });
   void prepare(exp);
-}
+});
 
 async function prepare(exp: Experience) {
   // Everything that needs no tap is loaded first, so the experience starts quickly after it.
   const video = document.createElement('video');
-  video.src = fileUrl(exp.video);
+  video.crossOrigin = 'anonymous'; // a video from the customer store may be drawn with WebGL only with CORS
+  video.src = fileUrl(exp.video)!;
   video.loop = exp.loop ?? true;
   video.playsInline = true;
   video.setAttribute('playsinline', ''); // older iPhones
   video.preload = 'auto';
   video.muted = true;
   const [target] = await Promise.all([
-    fetch(fileUrl(exp.photo)).then((r) => r.blob()).then(prepareTarget),
+    fetch(fileUrl(exp.photo)!).then((r) => { if (!r.ok) throw new Error('the photo could not be loaded'); return r.blob(); }).then(prepareTarget),
     new Promise((ok, fail) => { video.onloadedmetadata = ok; video.onerror = () => fail(new Error('the video could not be loaded')); }),
   ]);
   startBtn.textContent = 'Tap to start';

@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync } from 'node:fs';
 
 // Tracking test input: the synthetic 'static' clip (exact photo corners known) as Chrome's simulated
 // camera. Paths are relative to the repo root, where `corepack pnpm e2e` runs.
@@ -9,6 +9,8 @@ if (!existsSync('test-results/static.y4m')) {
   mkdirSync('test-results', { recursive: true });
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', '30', '-i', 'tools/phase0/out/static/frames/%04d.jpg', '-frames:v', '30', '-pix_fmt', 'yuv420p', 'test-results/static.y4m']);
 }
+// A stand-in for the customer store (ROADMAP 4.7): the demo under another name, served from another address.
+cpSync('apps/viewer/experiences/demo', 'test-results/store/store-demo', { recursive: true });
 
 // Uses the Chrome already installed on this machine (no Playwright browser download) with its
 // built-in fake camera. A fake camera proves the page works end to end, not that tracking or
@@ -21,13 +23,21 @@ export default defineConfig({
   // KNOWN-ISSUES K2). Retried tests are reported as "flaky", so this stays visible.
   retries: 2,
   use: { baseURL: 'https://localhost:5199' }, // browser + fake camera: see the fixture in e2e/playground.spec.ts
-  webServer: {
+  webServer: [{
     // Test the built page (what a phone gets), not the dev server, which can reload the page mid-test.
     // Both pages, as published: test page at /, customer page (apps/viewer) at /v/.
     command: 'vite build apps/playground && vite build apps/viewer --outDir ../playground/dist/v --emptyOutDir && vite preview apps/playground --port 5199 --strictPort',
     cwd: '../..',
+    env: { VITE_CONTENT_URL: 'http://localhost:5198/' },
     url: 'https://localhost:5199',
     ignoreHTTPSErrors: true,
     reuseExistingServer: false,
-  },
+  }, {
+    // The store: plain files from another address, allowed for localhost pages (Vite's default CORS rule),
+    // like the CORS rule the real store gets.
+    command: 'vite preview test-results/store --outDir . --port 5198 --strictPort',
+    cwd: '../..',
+    url: 'http://localhost:5198/store-demo/experience.json',
+    reuseExistingServer: false,
+  }],
 });

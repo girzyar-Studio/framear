@@ -67,7 +67,7 @@ Goal: a phone opens a page, the user points it at their photo, and a 3D object s
 
 Not in Phase 3: MindAR as a shipped fallback (stays in the bench only, per ADR 0001 "no new work"), video content (Phase 4), in-app browsers (before the pilot). Optional during 3.1: one bench run of engine `0.1.1-alpha.1` (published 2026-11-23) — adopt only if better and no longer alpha.
 
-## Phase 4 — Video AR, first sellable offer: **in progress — 4.1–4.5 done on the PC (2026-12-07); next: phone session 4.6, hosting decision 4.7**
+## Phase 4 — Video AR, first sellable offer: **in progress — 4.1–4.5 done on the PC (2026-12-07); 4.6 guide ready, 4.7 proposal + page support ready (2026-12-08); waiting: phone session, founder's hosting decision**
 
 Goal: a customer scans a link, points the phone at their printed photo, and a video plays exactly on the photo, with sound. The founder builds each experience by hand ("concierge") — no upload site yet (Phase 10).
 
@@ -78,8 +78,8 @@ Goal: a customer scans a link, points the phone at their printed photo, and a vi
 | 4.3 | `apps/viewer`: the customer page. `?e=<name>` loads `experience.json` (photo, video, fill/fit, loop) → Start → tracking + video, sound after the tap (phone autoplay rules), loading progress, clear messages | Works with a demo experience — **done** (generated demo photo + video) |
 | 4.4 | Automated check: Chrome's simulated camera shows the synthetic photo; the video plays and sits on the photo | Playwright: video time advances, video corners within a few px of the photo — **done** (within 4 px) |
 | 4.5 | Published with the test page (`/framear/v/?e=demo`); how to make a new experience written down | Founder can make one by following the doc — doc: [docs/experiences.md](docs/experiences.md); demo live at `/framear/v/?e=demo` |
-| 4.6 | **One bundled phone session** (Android + iPhone): Phase 3 checks (lag fix, speed, iPhone picture copy) + a video experience on a print | Results in `docs/testing/` |
-| 4.7 | Hosting customer videos: they must **not** go into the public repository. Decide with the founder: Cloudflare R2 (ADR 0004, free tier) or another private store | Decision recorded |
+| 4.6 | **One bundled phone session** (Android + iPhone): Phase 3 checks (lag fix, speed, iPhone picture copy) + a video experience on a print | Results in `docs/testing/` — guide ready: [phase4-phone-session.md](docs/testing/phase4-phone-session.md) |
+| 4.7 | Hosting customer videos: they must **not** go into the public repository. Decide with the founder: Cloudflare R2 (ADR 0004, free tier) or another private store | Decision recorded — proposal in ADR 0004 (amendment 2026-12-08): customer page + R2 on own domain (GitHub Pages forbids business use); page loads from the store (`VITE_CONTENT_URL`, e2e tested) |
 | Exit | A demo experience stable on Android + one iPhone; founder can build one for a customer | — |
 
 ## Later phases

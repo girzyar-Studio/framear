@@ -23,7 +23,7 @@ packages/tracking-image   image tracking: FrameAR's pinned copy of the 8th Wall 
                           (photoInTarget: where the whole photo lies, incl. turning back landscape photos)
 apps/playground           test page for phones: Start → camera + spinning cube + capability list; Record 10 s (benchmark clips);
                           optional photo → Track mode (outline + cube on the photo, speed line, report download)
-apps/viewer               the customer page (Phase 4): ?e=<name> → experiences/<name>/experience.json → tap → video on the photo;
+apps/viewer               the customer page (Phase 4): ?e=<name> → built-in experiences/<name>/ or the customer store (VITE_CONTENT_URL) → tap → video on the photo;
                           published at /v/ next to the test page. How to make one: docs/experiences.md
 apps/bench                tracking benchmark + regression gate (corepack pnpm bench); see apps/bench/README.md
 tools/                    Phase 0 measurement tooling (Python + browser), unchanged
