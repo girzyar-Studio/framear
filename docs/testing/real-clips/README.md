@@ -52,3 +52,17 @@
 
 What it shows: 8th Wall again never jumps to wrong positions and is far steadier; **but it does not find the picture again at steep angles with glare, where MindAR does** (KNOWN-ISSUES K13). Both lose the picture for ~2 s in the handheld clip (frames ~197–251). Limits as above: one phone, a screen not paper, target cut from the footage.
 
+
+---
+
+# Third set — 2026-12-08 (founder's Android, test page on GitHub Pages, Track mode)
+
+- 1 clip from **Record 10 s**, sent through WhatsApp (re-encoded to 478x850 MP4), plus 2 screenshots. A small portrait print (third-party artwork, kept local) on a wall, phone hand-held about 1 m away: the picture fills only ~30 % of the frame width (earlier clips: ~50 %).
+- On the phone (screenshots): engine 22.6–28.0 ms/frame, camera 45–52 fps, every-2nd-frame mode on, found 80 %. One screenshot shows the outline **far too big and tilted** next to the print; the other shows the print clearly with **no outline**.
+- The picture file chosen on the phone was not sent. Stand-in target cut from the clip (frame at 4.2 s, print straightened, 450x810): bench name `dec8_wall_proxy`.
+
+| clip | engine | tracked | losses | first found | shake px | outline vs true print (when tracked) |
+|---|---|---|---|---|---|---|
+| wall, ~1 m | 8thwall | 65 % | 3 | 2.4 s | 1.11 | median 1.3 px, worst 10 % > 2.7 px, **no wrong positions** (> 20 px: 0 of 152) |
+
+What it shows: with the right picture, the tracker puts the outline in the right place but finds the small print late, loses it 3 times, and shakes ~4× more than on the closer clips. The far-too-big outline seen on the phone did not happen with the stand-in target, so it most likely comes from the picture file chosen on the phone differing from the print (e.g. uncropped or a different version); to confirm with that file. Limits: target cut from the footage; WhatsApp re-encoding.
