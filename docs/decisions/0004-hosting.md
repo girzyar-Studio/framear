@@ -64,7 +64,7 @@ The Studio framework and its host are also decided in Phase 9–10: Cloudflare n
 - Customer experiences (Phase 4+) still follow this ADR (Cloudflare R2 + own domain) unless decided otherwise.
 
 
-## Amendment — 2026-12-08 (ROADMAP 4.7: where customer experiences live) — **proposed, waiting for the founder**
+## Amendment — 2026-12-08 (ROADMAP 4.7: where customer experiences live) — **accepted by the founder on 2026-12-08**
 Facts checked 2026-12-08 [V]:
 - GitHub Pages "is not intended for or allowed to be used" to run an online business or commercial SaaS ([limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), [terms](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features#pages)). Fine for the test page and demos; **not for the page customers pay for**. Also: 1 GB site limit, 100 GB/month soft bandwidth limit.
 - R2 free tier: 10 GB-month storage, 1 million writes, 10 million reads a month; downloads (egress) free ([pricing](https://developers.cloudflare.com/r2/pricing/)). Storage beyond the free 10 GB rises from $0.015 to $0.0185 per GB-month for new subscriptions from 2027-01-01.
@@ -74,12 +74,12 @@ Facts checked 2026-12-08 [V]:
 Proposal (the original plan of this ADR, now with the details):
 | What | Where |
 |---|---|
-| Customer page | `ar.<domain>`: Cloudflare static hosting, built from this repository on every push (Cloudflare connects to GitHub; the founder authorises it) |
+| Customer page | `ar.<domain>`: Cloudflare Pages, built from this repository on every push (Cloudflare connects to GitHub; the founder authorises it). Pages over Workers: Cloudflare now suggests Workers for new sites, but Pages is still supported and needs no config file in the repository; moving later is a documented path |
 | Customer photos and videos | R2 bucket `framear-media` at `media.<domain>`; one folder per experience with a **random, unguessable name** (e.g. `k7q2m9x4p1z8`), so a link cannot be guessed from another |
 | CORS rule on the bucket | `[{"AllowedOrigins":["https://ar.<domain>"],"AllowedMethods":["GET","HEAD"]}]` (the video is drawn with WebGL, which needs it) |
 | Test page and demo | stay on GitHub Pages |
 
 - The page already supports it (2026-12-08): built with `VITE_CONTENT_URL=https://media.<domain>/`, the link `https://ar.<domain>/?e=<folder>` loads `<folder>/experience.json` and its files from the store. Tested with a stand-in store on another address (`corepack pnpm e2e`).
-- Customer files stay out of the public repository. They are public to whoever has the link (a phone must download them), like an unlisted video. Note [A]: Cloudflare says public buckets serve files by exact address; check at setup that the bucket's file list cannot be read from `media.<domain>`.
+- Customer files stay out of the public repository. They are public to whoever has the link (a phone must download them), like an unlisted video. Public buckets cannot be listed [V].
 - During the pilot the founder uploads each experience folder in the Cloudflare dashboard (drag and drop). Upload by script comes later, with an access key the founder creates.
-- Founder steps: choose and buy the domain, create the Cloudflare account, turn on R2. Claude can then write the exact click-by-click setup.
+- Setup steps: [docs/hosting-setup.md](../hosting-setup.md). Checked 2026-12-08: public buckets cannot be listed, only exact file addresses fetched [V, [public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/)]; Pages free plan: 500 builds a month, files up to 25 MiB, 20,000 files [V, [limits](https://developers.cloudflare.com/pages/platform/limits/)]; Pages build image picks Node from `.nvmrc`, pnpm from `PNPM_VERSION`, `SKIP_DEPENDENCY_INSTALL=1` turns off its own install [V, [build image](https://developers.cloudflare.com/pages/configuration/build-image/)]. Not yet run on Cloudflare.

@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite apps/playground --host",
     "build": "vite build apps/playground && vite build apps/viewer --outDir ../playground/dist/v --emptyOutDir",
+    "build:customer": "vite build apps/viewer",
     "preview": "vite preview apps/playground --host",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",

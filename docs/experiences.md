@@ -39,7 +39,7 @@ Commit and push to `main`. About two minutes later it is live at
 
 The demo: https://girzyar-studio.github.io/framear/v/?e=demo (generated photo `apps/viewer/experiences/demo/photo.png`: print it or show it on a screen).
 
-## 4. Customer experiences (once the store exists — ROADMAP 4.7, not set up yet)
+## 4. Customer experiences (once [hosting-setup.md](hosting-setup.md) is done)
 Same three files, but **not** in this repository:
 1. Pick a random folder name, e.g. `k7q2m9x4p1z8` (12+ letters and digits; never the customer's name).
 2. In the Cloudflare dashboard: R2 → `framear-media` → upload the folder with `photo.jpg`, `video.mp4`, `experience.json`.
