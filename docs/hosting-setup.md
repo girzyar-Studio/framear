@@ -1,5 +1,7 @@
 # Setting up customer hosting (ROADMAP 4.7) — click by click
 
+> **Later (founder, 2026-12-08):** testing continues on GitHub Pages first; this setup is done before the first paying customer. Until then only your own test photos and videos, never a customer's (GitHub Pages is public).
+
 Decision: [ADR 0004, amendment 2026-12-08](decisions/0004-hosting.md). Result: customer page at `https://ar.<domain>/`, customer photos and videos at `https://media.<domain>/`. Cost: the domain (~$10–15 a year); everything else on free plans.
 
 **You** do the steps marked 👤 (sign-ups, payments, authorisations). Below, `<domain>` means the domain you buy, e.g. `framear.in`. Cloudflare's screens change now and then; if a button has another name, look for the nearest match or send a screenshot.

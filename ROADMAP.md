@@ -67,7 +67,7 @@ Goal: a phone opens a page, the user points it at their photo, and a 3D object s
 
 Not in Phase 3: MindAR as a shipped fallback (stays in the bench only, per ADR 0001 "no new work"), video content (Phase 4), in-app browsers (before the pilot). Optional during 3.1: one bench run of engine `0.1.1-alpha.1` (published 2026-11-23) — adopt only if better and no longer alpha.
 
-## Phase 4 — Video AR, first sellable offer: **in progress — 4.1–4.5 done on the PC (2026-12-07); 4.6 guide ready, 4.7 accepted + page support ready (2026-12-08); waiting: phone session, founder's Cloudflare setup ([docs/hosting-setup.md](docs/hosting-setup.md))**
+## Phase 4 — Video AR, first sellable offer: **in progress — 4.1–4.5 done on the PC (2026-12-07); 4.6 guide ready, 4.7 accepted + page support ready (2026-12-08); published site passes the browser tests; waiting: phone session on GitHub Pages. Cloudflare + domain later, before the first paying customer ([docs/hosting-setup.md](docs/hosting-setup.md))**
 
 Goal: a customer scans a link, points the phone at their printed photo, and a video plays exactly on the photo, with sound. The founder builds each experience by hand ("concierge") — no upload site yet (Phase 10).
 

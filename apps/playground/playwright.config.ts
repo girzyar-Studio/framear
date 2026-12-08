@@ -22,8 +22,9 @@ export default defineConfig({
   // Right after another test's Chrome closed, the simulated camera sometimes dies within a second (TESTING.md,
   // KNOWN-ISSUES K2). Retried tests are reported as "flaky", so this stays visible.
   retries: 2,
-  use: { baseURL: 'https://localhost:5199' }, // browser + fake camera: see the fixture in e2e/playground.spec.ts
-  webServer: [{
+  // E2E_URL (e.g. the published https://girzyar-studio.github.io/framear/): test that site instead of a local build.
+  use: { baseURL: process.env.E2E_URL ?? 'https://localhost:5199' }, // browser + fake camera: see the fixture in e2e/playground.spec.ts
+  webServer: process.env.E2E_URL ? undefined : [{
     // Test the built page (what a phone gets), not the dev server, which can reload the page mid-test.
     // Both pages, as published: test page at /, customer page (apps/viewer) at /v/.
     command: 'vite build apps/playground && vite build apps/viewer --outDir ../playground/dist/v --emptyOutDir && vite preview apps/playground --port 5199 --strictPort',

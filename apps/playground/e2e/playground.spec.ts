@@ -19,7 +19,7 @@ type State = { frames: number; video: number[]; error: string; tracking: boolean
 const state = (page: Page) => page.evaluate(() => (window as unknown as { __playground: State }).__playground);
 
 async function start(page: Page) {
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('#caps tr')).toHaveCount(7); // capability list filled before Start
   await page.getByRole('button', { name: 'Start camera' }).click();
   await expect(page.locator('#status')).toContainText('Running');
@@ -96,7 +96,7 @@ for (const [name, device] of [
   // Same size as the frame, so screen pixels = frame pixels (no cover crop).
   const page = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 640, height: 480 }, ...device })).newPage();
   try {
-    await page.goto('/');
+    await page.goto('./');
     await page.locator('#photo').setInputFiles(`${repo}tools/phase0/out/static/target.png`);
     await page.getByRole('button', { name: 'Start camera' }).click();
     await expect(page.locator('#status')).toContainText('Tracking', { timeout: 45_000 });
@@ -135,6 +135,7 @@ for (const [name, device] of [
 // the simulated camera shows. Its photo is 3:4 and the video fills it, so the video's corners are the photo's.
 // 'store-demo' is the same experience loaded from the stand-in customer store (another address, CORS).
 for (const name of ['demo', 'store-demo']) test(`viewer: the ${name} video plays on the photo`, async ({ playwright, baseURL }) => {
+  test.skip(name === 'store-demo' && !baseURL?.startsWith('https://localhost'), 'the stand-in store runs only with the local build');
   test.setTimeout(90_000);
   const repo = test.info().config.rootDir.replaceAll('\\', '/').replace(/apps\/playground\/e2e\/?$/, '');
   const browser = await playwright.chromium.launch({
@@ -145,7 +146,7 @@ for (const name of ['demo', 'store-demo']) test(`viewer: the ${name} video plays
   type Viewer = { ready: boolean; tracking: boolean; playing: boolean; videoTime: number; corners: number[][]; error: string };
   const viewer = () => page.evaluate(() => (window as unknown as { __viewer: Viewer }).__viewer);
   try {
-    await page.goto(`/v/?e=${name}`);
+    await page.goto(`v/?e=${name}`);
     await page.getByRole('button', { name: 'Tap to start' }).click({ timeout: 30_000 });
     await expect.poll(async () => (await viewer()).playing, { timeout: 45_000 }).toBe(true);
     const t1 = (await viewer()).videoTime;
@@ -165,7 +166,7 @@ for (const name of ['demo', 'store-demo']) test(`viewer: the ${name} video plays
 });
 
 test('viewer: a wrong link says so', async ({ page }) => {
-  await page.goto('/v/?e=no-such-experience');
+  await page.goto('v/?e=no-such-experience');
   await expect(page.locator('#status')).toContainText('does not lead to an experience');
   await expect(page.getByRole('button', { name: 'Tap to start' })).toBeHidden();
 });

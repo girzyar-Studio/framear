@@ -64,7 +64,7 @@ The Studio framework and its host are also decided in Phase 9–10: Cloudflare n
 - Customer experiences (Phase 4+) still follow this ADR (Cloudflare R2 + own domain) unless decided otherwise.
 
 
-## Amendment — 2026-12-08 (ROADMAP 4.7: where customer experiences live) — **accepted by the founder on 2026-12-08**
+## Amendment — 2026-12-08 (ROADMAP 4.7: where customer experiences live) — **accepted by the founder on 2026-12-08; set up later** (founder: test fully on GitHub Pages first, domain before the first paying customer)
 Facts checked 2026-12-08 [V]:
 - GitHub Pages "is not intended for or allowed to be used" to run an online business or commercial SaaS ([limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), [terms](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features#pages)). Fine for the test page and demos; **not for the page customers pay for**. Also: 1 GB site limit, 100 GB/month soft bandwidth limit.
 - R2 free tier: 10 GB-month storage, 1 million writes, 10 million reads a month; downloads (egress) free ([pricing](https://developers.cloudflare.com/r2/pricing/)). Storage beyond the free 10 GB rises from $0.015 to $0.0185 per GB-month for new subscriptions from 2027-01-01.
