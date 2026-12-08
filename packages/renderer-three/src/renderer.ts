@@ -7,8 +7,9 @@ export interface ARRendererOptions {
 }
 
 /**
- * Camera video full-screen with a transparent Three.js canvas on top.
- * The video is a plain <video> element (CSS object-fit: cover), so camera frames are never copied
+ * The whole camera picture, as large as fits in the container (never cropped: a cropped picture looks
+ * zoomed in — founder, 2026-12-08), with a transparent Three.js canvas exactly on top. Bars fill the rest.
+ * The video is a plain <video> element, so camera frames are never copied
  * into WebGL just to draw the background — on an iPhone that copy cost ~9 ms/frame in Phase 0.
  * The loop runs through renderer.setAnimationLoop, which Three.js also uses for WebXR sessions,
  * so the same scene can later be driven by the browser's XR loop (ADR 0002).
@@ -30,13 +31,13 @@ export class ARRenderer {
     options: ARRendererOptions = {},
   ) {
     this.fov = options.longSideFovDeg ?? DEFAULT_LONG_SIDE_FOV_DEG;
-    const fill = 'position:absolute;inset:0;width:100%;height:100%;';
+    const box = 'position:absolute;object-fit:fill;'; // placed and sized by fitToView
     if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
     container.style.overflow = 'hidden';
-    video.style.cssText = fill + 'object-fit:cover;';
+    video.style.cssText = box;
     this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.domElement.style.cssText = fill;
+    this.renderer.domElement.style.cssText = box;
     container.append(video, this.renderer.domElement);
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2.5));
   }
@@ -64,7 +65,6 @@ export class ARRenderer {
       return t;
     });
     this.video.style.opacity = '0'; // still playing: browsers may pause a hidden video
-    this.sizeKey = ''; // apply the cover crop to the new textures
   }
 
   /** Copies the camera's current frame (the one the tracker gets now, at timeMs) and shows the one `delay` captures older. */
@@ -105,14 +105,16 @@ export class ARRenderer {
     const key = `${w}x${h}/${vw}x${vh}`;
     if (key === this.sizeKey || !w || !h || !vw || !vh) return;
     this.sizeKey = key;
-    this.renderer.setSize(w, h, false);
+    // Largest box with the camera's shape, centred: video and canvas both fill it, so nothing is cropped.
+    const s = Math.min(w / vw, h / vh), bw = Math.round(vw * s), bh = Math.round(vh * s);
+    for (const el of [this.video, this.renderer.domElement]) {
+      Object.assign(el.style, { left: `${(w - bw) / 2}px`, top: `${(h - bh) / 2}px`, width: `${bw}px`, height: `${bh}px` });
+    }
+    this.renderer.setSize(bw, bh, false);
     this.camera.projectionMatrix.fromArray(
-      coverProjection({ videoWidth: vw, videoHeight: vh, viewWidth: w, viewHeight: h, longSideFovDeg: this.fov, near: 0.01, far: 100 }),
+      coverProjection({ videoWidth: vw, videoHeight: vh, viewWidth: bw, viewHeight: bh, longSideFovDeg: this.fov, near: 0.01, far: 100 }),
     );
     this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
-    // Same crop as the <video>'s CSS object-fit: cover, for the synced background.
-    const sx = Math.min(1, (w / h) / (vw / vh)), sy = Math.min(1, (vw / vh) / (w / h));
-    this.slots?.forEach((t) => { t.repeat.set(sx, sy); t.offset.set((1 - sx) / 2, (1 - sy) / 2); });
   }
 }
 

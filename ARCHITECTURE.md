@@ -31,8 +31,8 @@ tools/                    Phase 0 measurement tooling (Python + browser), unchan
 
 ## How a frame is drawn
 1. `Camera` plays the rear camera in a `<video>` element.
-2. `ARRenderer` shows that video full-screen with CSS `object-fit: cover` and puts a transparent Three.js canvas on top. Camera frames are **not** copied into WebGL just to draw the background (that copy cost ~9 ms/frame on an iPhone in Phase 0).
-3. Every frame, `ARRenderer` checks the screen size and video size; when either changes (rotation, resize) it rebuilds the projection with `coverProjection`, so 3D content lines up with the cropped video.
+2. `ARRenderer` shows the **whole** camera picture, as large as fits and centred (bars fill the rest; never cropped, because a cropped picture looks zoomed in — founder, 2026-12-08), and puts a transparent Three.js canvas exactly on top. Camera frames are **not** copied into WebGL just to draw the background (that copy cost ~9 ms/frame on an iPhone in Phase 0).
+3. Every frame, `ARRenderer` checks the screen size and video size; when either changes (rotation, resize) it re-places video and canvas and rebuilds the projection with `coverProjection` (view = the picture's box, so no crop), so 3D content lines up with the picture.
 4. The loop runs through `renderer.setAnimationLoop`, the same mechanism Three.js uses for WebXR — so Android markerless (Phase 6) can reuse the scene with the browser's XR loop.
 
 ## How tracking reaches the screen (Phase 3)

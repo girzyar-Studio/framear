@@ -65,4 +65,9 @@ What it shows: 8th Wall again never jumps to wrong positions and is far steadier
 |---|---|---|---|---|---|---|
 | wall, ~1 m | 8thwall | 65 % | 3 | 2.4 s | 1.11 | median 1.3 px, worst 10 % > 2.7 px, **no wrong positions** (> 20 px: 0 of 152) |
 
-What it shows: with the right picture, the tracker puts the outline in the right place but finds the small print late, loses it 3 times, and shakes ~4× more than on the closer clips. The far-too-big outline seen on the phone did not happen with the stand-in target, so it most likely comes from the picture file chosen on the phone differing from the print (e.g. uncropped or a different version); to confirm with that file. Limits: target cut from the footage; WhatsApp re-encoding.
+What it shows (stand-in target): the tracker puts the outline in the right place but finds the small print late, loses it 3 times, and shakes ~4× more than on the closer clips.
+
+**With the real picture file** (sent afterwards, 900x1600; bench `dec8_wall`): **found 0 %** — the print at 1/3 of the frame width is too small for its fine detail to match the sharp original (the stand-in, cut from the blurry footage, matched only because it is equally blurry). The earlier guess "wrong file" was wrong: the file matches the print.
+**Simulated "closer"** (`dec8_wall_closer`: the clip cropped around the print so it fills ~2/3 of the width, scaled back up): 8thwall **82 %, found in 0.1 s**, 4 losses, shake 2.6 px, outline median 3.9 px from the print (4 of 89 checked frames > 20 px); mindar-default 66 %, found after 1.5 s, shake 4.2 px.
+
+Conclusion: distance (print size in the frame) is the cause (KNOWN-ISSUES K16). The far-too-big outline on the phone was a wrong match on the too-small print. Also, the page cropped the camera picture to fill the tall screen, so the print looked ~1.3× bigger on screen than in the frame the tracker got: fixed 2026-12-08 (whole picture shown) and the on-screen text now asks for the photo to fill about half the screen.

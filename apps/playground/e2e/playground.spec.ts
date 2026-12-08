@@ -34,11 +34,14 @@ test('camera starts and the 3D scene keeps drawing', async ({ page }) => {
   expect(later.video[0]).toBeGreaterThan(0);
   expect(later.video[1]).toBeGreaterThan(0);
   expect(later.frames - first.frames).toBeGreaterThan(20); // drawing continuously (~60/s headed, fewer headless)
-  // Video and 3D canvas must actually cover the screen (a blank screen once passed the checks above).
+  // Video and 3D canvas must show (a blank screen once passed the checks above) the whole camera picture,
+  // as large as fits and centred, never cropped (a crop looks zoomed in: founder, 2026-12-08).
+  const [vw, vh] = later.video, fitH = Math.round(390 * vh / vw);
   for (const sel of ['video', 'canvas']) {
-    const box = await page.locator(`#stage ${sel}`).boundingBox();
-    expect(box?.width).toBe(390);
-    expect(box?.height).toBe(844);
+    const box = (await page.locator(`#stage ${sel}`).boundingBox())!;
+    expect(box.width).toBe(390);
+    expect(Math.abs(box.height - fitH)).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.y - (844 - fitH) / 2)).toBeLessThanOrEqual(1);
   }
   await page.screenshot({ path: 'test-results/playground.png' });
 });
@@ -83,9 +86,11 @@ const STATIC_CORNERS = [[204.2, 101.8], [428.8, 73.6], [453.8, 399.8], [213.3, 4
 
 // Desktop, and an Android phone held sideways (8th Wall reads orientation from the screen: KNOWN-ISSUES K9).
 const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36';
+// 'wide screen': the camera picture (640x480) is shown smaller with bars at the sides; the outline must follow it.
 for (const [name, device] of [
   ['desktop', {}],
   ['phone held sideways', { isMobile: true, hasTouch: true, userAgent: ANDROID_UA, screen: { width: 640, height: 480 } }],
+  ['wide screen', { viewport: { width: 960, height: 360 } }],
 ] as const) test(`Track mode draws the outline on the photo (${name})`, async ({ playwright, baseURL }) => {
   test.setTimeout(90_000);
   const repo = test.info().config.rootDir.replaceAll('\\', '/').replace(/apps\/playground\/e2e\/?$/, ''); // Chrome needs absolute paths
@@ -93,7 +98,7 @@ for (const [name, device] of [
     channel: 'chrome',
     args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${repo}test-results/static.y4m`],
   });
-  // Same size as the frame, so screen pixels = frame pixels (no cover crop).
+  // Same size as the frame, so screen pixels = frame pixels.
   const page = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 640, height: 480 }, ...device })).newPage();
   try {
     await page.goto('./');
@@ -106,20 +111,22 @@ for (const [name, device] of [
     expect(s.error).toBe('');
     expect(s.tracking).toBe(true);
     expect(s.pictureTime, 'picture on screen is from the same camera frame as the outline (K12)').toBe(s.poseTime);
+    // Whole 640x480 picture, as large as fits, centred.
+    const { width: pw, height: ph } = page.viewportSize()!, k = Math.min(pw / 640, ph / 480);
     s.corners.forEach(([x, y], i) => {
-      expect(Math.abs(x - STATIC_CORNERS[i][0]), `corner ${i} x`).toBeLessThan(4);
-      expect(Math.abs(y - STATIC_CORNERS[i][1]), `corner ${i} y`).toBeLessThan(4);
+      expect(Math.abs(x - ((pw - 640 * k) / 2 + STATIC_CORNERS[i][0] * k)), `corner ${i} x`).toBeLessThan(4);
+      expect(Math.abs(y - ((ph - 480 * k) / 2 + STATIC_CORNERS[i][1] * k)), `corner ${i} y`).toBeLessThan(4);
     });
     await page.screenshot({ path: `test-results/tracking-${name.replaceAll(' ', '-')}.png` });
     // The camera picture is drawn (a black background once passed the checks above): sample the screenshot.
-    const lit = await page.evaluate(async (png) => {
+    const lit = await page.evaluate(async ([png, x0, w]) => {
       const img = new Image(); img.src = 'data:image/png;base64,' + png; await img.decode();
       const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
       const g = cv.getContext('2d')!; g.drawImage(img, 0, 0);
-      const d = g.getImageData(0, 0, img.width, 200).data; // top part: picture only, no buttons
+      const d = g.getImageData(x0, 0, w, 200).data; // top part of the picture: no bars, no buttons
       let bright = 0; for (let i = 0; i < d.length; i += 4) bright += d[i] + d[i + 1] + d[i + 2] > 150 ? 1 : 0;
       return bright / (d.length / 4);
-    }, (await page.screenshot()).toString('base64'));
+    }, [(await page.screenshot()).toString('base64'), Math.ceil((pw - 640 * k) / 2), Math.floor(640 * k)] as const);
     expect(lit, 'share of bright pixels in the camera picture').toBeGreaterThan(0.3);
     // Speed line and report for the phone session (Phase 3.5).
     await expect(page.locator('#stats')).toContainText('ms/frame');

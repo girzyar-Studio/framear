@@ -114,7 +114,7 @@ startBtn.onclick = async () => {
       state.corners = pose ? TARGET_CORNERS.map(([x, y]) => {
         corner.set(x, y, 0).applyMatrix4(anchor.matrixWorld).applyMatrix4(ar.camera.projectionMatrix);
         const r = ar.renderer.domElement.getBoundingClientRect();
-        return [(corner.x + 1) / 2 * r.width, (1 - corner.y) / 2 * r.height];
+        return [r.left + (corner.x + 1) / 2 * r.width, r.top + (1 - corner.y) / 2 * r.height];
       }) : [];
     }
   });
@@ -139,7 +139,7 @@ startBtn.onclick = async () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
   };
   recordBtn.onclick = () => record(camera.video.srcObject as MediaStream);
-  if (!state.error) show(tracker ? 'Tracking. Point the camera at the photo: the cube stands on it inside a green outline.' : 'Running. You should see the camera with a spinning green cube.');
+  if (!state.error) show(tracker ? 'Tracking. Point the camera at the photo, close enough that it fills about half the screen: the cube stands on it inside a green outline.' : 'Running. You should see the camera with a spinning green cube.');
 };
 
 // Benchmark clips (apps/bench): saves 10 s of the raw camera picture, without the 3D cube.

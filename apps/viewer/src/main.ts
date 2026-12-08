@@ -14,6 +14,8 @@ const CONTENT_URL: string = import.meta.env.VITE_CONTENT_URL ?? '';
 const configs = import.meta.glob<Experience>('../experiences/*/experience.json', { eager: true, import: 'default' });
 const files = import.meta.glob<string>('../experiences/*/*', { eager: true, query: '?url', import: 'default' });
 
+// A far-away print is too small to recognise (real clip 2026-12-08: found 0 % at 1/3 of the width, 82 % at 2/3).
+const AIM = 'Point your camera at the photo, close enough that it fills about half the screen';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ui = $('ui'), status = $('status'), startBtn = $<HTMLButtonElement>('start');
 
@@ -117,7 +119,7 @@ async function run(exp: Experience, video: HTMLVideoElement, target: Awaited<Ret
   ar.scene.add(anchor);
   ui.classList.add('running');
   startBtn.hidden = true;
-  show('Point your camera at the photo');
+  show(AIM);
 
   // One engine step per new camera frame; every second frame if the phone cannot keep up (ADR 0001).
   let lastVideoTime = -1, frames = 0, everyOther = false;
@@ -142,7 +144,7 @@ async function run(exp: Experience, video: HTMLVideoElement, target: Awaited<Ret
 
     // The video lives on the photo: it plays while the photo is in view.
     if (pose && video.paused) { void video.play().catch(() => {}); show(''); }
-    if (!pose && !video.paused) { video.pause(); show('Point your camera at the photo'); }
+    if (!pose && !video.paused) { video.pause(); show(AIM); }
     state.tracking = !!pose;
     state.playing = !video.paused;
     state.videoTime = video.currentTime;
@@ -151,7 +153,7 @@ async function run(exp: Experience, video: HTMLVideoElement, target: Awaited<Ret
     state.corners = pose ? [[-pw / 2, ph / 2], [pw / 2, ph / 2], [pw / 2, -ph / 2], [-pw / 2, -ph / 2]].map(([x, y]) => {
       corner.set(x, y, 0).applyMatrix4(plane.matrixWorld).applyMatrix4(ar.camera.projectionMatrix);
       const r = ar.renderer.domElement.getBoundingClientRect();
-      return [((corner.x + 1) / 2) * r.width, ((1 - corner.y) / 2) * r.height];
+      return [r.left + ((corner.x + 1) / 2) * r.width, r.top + ((1 - corner.y) / 2) * r.height];
     }) : [];
   });
 }

@@ -7,6 +7,8 @@ Replaces the separate Phase 3 session (`phase3-phone-session.md`, kept for its d
 - Good room light, no strong glare on the print (KNOWN-ISSUES K13).
 - A screen recording of the whole session helps a lot (Android: quick settings → Screen record; iPhone: Control Centre → Screen Recording, with the mic on for part B).
 
+**Hold the phone close:** the photo should fill about half the screen. From farther away it is not found (KNOWN-ISSUES K16). The whole camera picture is shown now (no zoom), so what you see is what the tracker sees.
+
 ## Part A — tracking checks (test page)
 Open https://girzyar-studio.github.io/framear/ → **Photo to track** → choose the saved `photo.png` → **Start camera** → allow the camera.
 1. **Resting (10 s):** print flat, phone propped so the whole print is in view. Green outline on the print's edges? Steady?
