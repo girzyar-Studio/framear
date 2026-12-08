@@ -71,3 +71,21 @@ What it shows (stand-in target): the tracker puts the outline in the right place
 **Simulated "closer"** (`dec8_wall_closer`: the clip cropped around the print so it fills ~2/3 of the width, scaled back up): 8thwall **82 %, found in 0.1 s**, 4 losses, shake 2.6 px, outline median 3.9 px from the print (4 of 89 checked frames > 20 px); mindar-default 66 %, found after 1.5 s, shake 4.2 px.
 
 Conclusion: distance (print size in the frame) is the cause (KNOWN-ISSUES K16). The far-too-big outline on the phone was a wrong match on the too-small print. Also, the page cropped the camera picture to fill the tall screen, so the print looked ~1.3× bigger on screen than in the frame the tracker got: fixed 2026-12-08 (whole picture shown) and the on-screen text now asks for the photo to fill about half the screen.
+
+---
+
+# Fourth set — 2026-12-08 evening (founder's Android, after the no-zoom fix, held close)
+
+- Test page on GitHub Pages (whole camera picture shown), same print and the real picture file (900x1600). Two **Record 10 s** clips, VP8 720x1280: held still (`dec8b_still`) and moving around (`dec8b_moving`); the print fills ~98 % of the frame width (closer than needed: its edges are often cut). Plus the page's report (21.8 s of camera).
+- **Phone report:** 444 frames processed, **432 found (97 %)** (first session today: 80 %, with wrong outlines). Engine 32 ms/frame median (90 % below 44 ms), picture copy 4.4 ms; camera 720x1280 at 60 fps nominal, exposure 30 ms, ISO 250; every-2nd-frame mode on → about 20 tracking updates a second.
+
+| clip | engine | tracked | losses | first found | shake px |
+|---|---|---|---|---|---|
+| held still | 8thwall | **99 %** | 0 | 0.13 s | 0.96 |
+| | mindar-default | 96 % | 0 | 0.37 s | 2.81 |
+| moving | 8thwall | 67 % | 6 | 0.1 s | 6.0 |
+| | mindar-default | 19 % | 3 | 3.4 s | 5.8 |
+
+Losses while moving follow **motion blur**: 8thwall found the print in 87 % of the sharpest quarter of frames, 77 % of the middle half, **24 % of the blurriest quarter** (sharpness = variance of the Laplacian). Held still: 97–100 % at every blur level. The 30 ms exposure (indoor light) smears any movement.
+
+What it shows: holding the print close fixes finding it (K16). What remains is blur when moving in indoor light, a camera limit (K11). Ideas, not tried: brighter light; asking the camera for a shorter exposure (Chrome on Android offers manual exposure for some cameras), at the cost of a darker, noisier picture.
