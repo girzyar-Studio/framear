@@ -62,7 +62,9 @@ export class Camera {
 
   private async open(): Promise<void> {
     this.stream?.getTracks().forEach((t) => t.stop());
-    const { facingMode = 'environment', width = 1280, height = 720 } = this.options;
+    // 4:3 like the phone's photo camera: the whole sensor. A 16:9 request (1280x720 until 2026-12-09) gets the
+    // sensor with its sides cut off, which looks zoomed in next to the photo camera (founder).
+    const { facingMode = 'environment', width = 1280, height = 960 } = this.options;
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: { facingMode: { ideal: facingMode }, width: { ideal: width }, height: { ideal: height } },

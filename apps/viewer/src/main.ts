@@ -1,6 +1,6 @@
 // The customer page: ?e=<name> -> experiences/<name>/experience.json -> tap -> the video plays on the photo.
 import * as THREE from 'three';
-import { Camera, detectCapabilities } from '@framear/core';
+import { Camera, detectCapabilities, liveReporter } from '@framear/core';
 import { ARRenderer, applyPose, createVideoPlane, longSideFovFromProjection, type VideoFit } from '@framear/renderer-three';
 import { ImageTracker, prepareTarget } from '@framear/tracking-image';
 
@@ -127,6 +127,7 @@ async function run(exp: Experience, video: HTMLVideoElement, target: Awaited<Ret
   const median = (a: number[]) => { const s = a.slice(-60).sort((x, y) => x - y); return s[s.length >> 1] ?? 0; };
   const corner = new THREE.Vector3();
   const { width: pw, height: ph } = plane.geometry.parameters;
+  ar.afterRender = liveReporter(() => ({ page: 'customer', experience: name, ...state, status: status.textContent, muted: video.muted, camera: camera.settings(), screen: [innerWidth, innerHeight] }), [camera.video, ar.renderer.domElement]);
   ar.start((t) => {
     const v = camera.video;
     if (v.currentTime === lastVideoTime) return;

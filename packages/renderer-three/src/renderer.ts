@@ -22,6 +22,8 @@ export class ARRenderer {
   private sizeKey = '';
   private slots?: THREE.VideoFrameTexture[];
   private captured = 0;
+  /** Runs right after each draw, while the drawn picture can still be read (e.g. for a snapshot). */
+  afterRender: (() => void) | null = null;
   /** Capture time of the picture now shown by syncBackground (NaN before the first capture). */
   backgroundTime = NaN;
 
@@ -85,6 +87,7 @@ export class ARRenderer {
       this.fitToView();
       onFrame?.(t);
       this.renderer.render(this.scene, this.camera);
+      this.afterRender?.();
     });
   }
 

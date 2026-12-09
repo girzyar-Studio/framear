@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Camera, detectCapabilities, type Capabilities } from '@framear/core';
+import { Camera, detectCapabilities, liveReporter, type Capabilities } from '@framear/core';
 import { ARRenderer, applyPose, longSideFovFromProjection } from '@framear/renderer-three';
 import { ImageTracker, prepareTarget, TARGET_ASPECT, TARGET_CORNERS } from '@framear/tracking-image';
 
@@ -78,6 +78,7 @@ startBtn.onclick = async () => {
   // Speed (Phase 3.5): engine time per camera frame, camera frame interval, frames skipped.
   const perf = { copyMs: [] as number[], trackMs: [] as number[], cameraMs: [] as number[], cameraFrames: 0, processed: 0, tracked: 0, skipped: 0, everyOther: false };
   const median = (a: number[]) => { const s = a.slice(-60).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+  ar.afterRender = liveReporter(() => ({ page: 'test', ...state, status: status.textContent, stats: $('stats').textContent, camera: camera.settings(), screen: [innerWidth, innerHeight] }), [camera.video, ar.renderer.domElement]);
   ar.start((t) => {
     cube.rotation.z = t / 1000;
     if (!tracker) cube.rotation.set(t / 1500, t / 1000, 0);

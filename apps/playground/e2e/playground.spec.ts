@@ -153,7 +153,11 @@ for (const name of ['demo', 'store-demo']) test(`viewer: the ${name} video plays
   type Viewer = { ready: boolean; tracking: boolean; playing: boolean; videoTime: number; corners: number[][]; error: string };
   const viewer = () => page.evaluate(() => (window as unknown as { __viewer: Viewer }).__viewer);
   try {
-    await page.goto(`v/?e=${name}`);
+    // Locally also the live view (?live): the page posts its state and a snapshot to the PC server.
+    const live = name === 'demo' && !!baseURL?.startsWith('https://localhost');
+    const sentState = live && page.waitForResponse((r) => r.url().endsWith('/__live/state') && r.ok(), { timeout: 60_000 });
+    const sentFrame = live && page.waitForResponse((r) => r.url().endsWith('/__live/frame') && r.ok(), { timeout: 60_000 });
+    await page.goto(`v/?e=${name}${live ? '&live' : ''}`);
     await page.getByRole('button', { name: 'Tap to start' }).click({ timeout: 30_000 });
     await expect.poll(async () => (await viewer()).playing, { timeout: 45_000 }).toBe(true);
     const t1 = (await viewer()).videoTime;
@@ -166,6 +170,10 @@ for (const name of ['demo', 'store-demo']) test(`viewer: the ${name} video plays
       expect(Math.abs(x - STATIC_CORNERS[i][0]), `video corner ${i} x`).toBeLessThan(4);
       expect(Math.abs(y - STATIC_CORNERS[i][1]), `video corner ${i} y`).toBeLessThan(4);
     });
+    if (sentState && sentFrame) {
+      expect(JSON.parse((await sentState).request().postData()!).state.page).toBe('customer');
+      expect(Number(await (await sentFrame).text()), 'snapshot JPEG bytes saved by the PC').toBeGreaterThan(2000);
+    }
     await page.screenshot({ path: `test-results/viewer-${name}.png` });
   } finally {
     await browser.close();
