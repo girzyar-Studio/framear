@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrameAR camera test</title>
+<style>
+  html, body { margin: 0; background: #000; color: #fff; font: 16px/1.45 system-ui, sans-serif; }
+  main { padding: 16px; max-width: 520px; margin: 0 auto; }
+  video { width: 100%; background: #111; display: block; margin: 12px 0; }
+  button { font: inherit; font-size: 18px; padding: 14px 22px; border-radius: 10px; border: 0; background: #2563eb; color: #fff; }
+  button:disabled { opacity: .5; }
+  #status { min-height: 3em; }
+  pre { white-space: pre-wrap; font-size: 13px; color: #cbd5e1; }
+</style>
+</head>
+<body>
+<main>
+  <h1 style="font-size:22px;margin:0 0 8px">Camera test</h1>
+  <p>Put the phone down so it points at the print and <b>does not move</b>. Tap Start. It tries every back camera at several sizes (about a minute) and sends a picture of each to the PC.</p>
+  <button id="start">Start</button>
+  <div id="status" role="status"></div>
+  <video id="video" muted playsinline></video>
+  <pre id="list"></pre>
+</main>
+<script type="module" src="/src/camtest.ts"></script>
+</body>
+</html>

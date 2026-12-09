@@ -186,3 +186,15 @@ test('viewer: a wrong link says so', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Tap to start' })).toBeHidden();
 });
 
+
+// Camera test page (phone sessions): one picture per back camera and size, each sent to the PC server.
+test('camera test page sends a picture per camera and size', async ({ page, baseURL }) => {
+  test.skip(!baseURL?.startsWith('https://localhost'), 'needs the local test server');
+  test.setTimeout(60_000);
+  let frames = 0;
+  page.on('response', (r) => { if (r.url().endsWith('/__live/frame') && r.ok()) frames++; });
+  await page.goto('camtest.html');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('#status')).toContainText('Done: 5 pictures', { timeout: 45_000 }); // the fake camera: one back camera x 5 sizes
+  await expect.poll(() => frames).toBe(5);
+});
