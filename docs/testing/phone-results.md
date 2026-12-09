@@ -162,4 +162,6 @@ First session with the live view (`corepack pnpm phone`, pages with `?live`): th
 | Point away and back | video pauses when the print is lost, continues within ~2 s when it is found again |
 | Errors | none reported by either page |
 
-Still open: WhatsApp in-app browser, one iPhone.
+| WhatsApp (link tapped inside WhatsApp, Android) | camera opens, print found within ~3 s, video plays on it, not muted. (A first try with the demo link showed "nothing": it was pointed at the founder's print, not the demo photo — expected.) |
+
+Still open: one iPhone; Instagram's in-app browser.

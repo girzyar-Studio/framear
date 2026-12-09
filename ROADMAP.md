@@ -17,7 +17,7 @@ All four ADRs approved by the founder on 2026-12-03:
 | P0-3 8th Wall licence | Done — `docs/research/8thwall-licence.md` |
 | P0-4 / P0-5 MindAR vs 8th Wall | Done: synthetic, Android 10, iPhone 17 Air, iPhone X — `docs/testing/` |
 | P0-6 OpenCV prototype | Done (synthetic): far behind both libraries. |
-| P0-7 Device / in-app browser survey | Dropped (founder: no more tests). **Instagram/WhatsApp check required before the pilot.** |
+| P0-7 Device / in-app browser survey | Dropped (founder: no more tests). **Instagram/WhatsApp check required before the pilot.** WhatsApp on Android passed 2026-12-09 (customer page). |
 | P0-8 Intrinsics experiment | Not done → moved into Phase 3. |
 | P0-9 `<model-viewer>` smoke test | Dropped → first check when markerless is built (ADR 0002). |
 | P0-10 Cost sheet | Hosting done (ADR 0004: $0/month + domain). Razorpay fees: check at Phase 4. |
@@ -78,7 +78,7 @@ Goal: a customer scans a link, points the phone at their printed photo, and a vi
 | 4.3 | `apps/viewer`: the customer page. `?e=<name>` loads `experience.json` (photo, video, fill/fit, loop) → Start → tracking + video, sound after the tap (phone autoplay rules), loading progress, clear messages | Works with a demo experience — **done** (generated demo photo + video) |
 | 4.4 | Automated check: Chrome's simulated camera shows the synthetic photo; the video plays and sits on the photo | Playwright: video time advances, video corners within a few px of the photo — **done** (within 4 px) |
 | 4.5 | Published with the test page (`/framear/v/?e=demo`); how to make a new experience written down | Founder can make one by following the doc — doc: [docs/experiences.md](docs/experiences.md); demo live at `/framear/v/?e=demo` |
-| 4.6 | **One bundled phone session** (Android + iPhone): Phase 3 checks (lag fix, speed, iPhone picture copy) + a video experience on a print | Results in `docs/testing/` — guide ready: [phase4-phone-session.md](docs/testing/phase4-phone-session.md). **Android passed 2026-12-09** (tracking 83–86 %, video + sound, pause/continue; camera zoom fixed, K17) — [phone-results.md](docs/testing/phone-results.md). Left: WhatsApp check, one iPhone |
+| 4.6 | **One bundled phone session** (Android + iPhone): Phase 3 checks (lag fix, speed, iPhone picture copy) + a video experience on a print | Results in `docs/testing/` — guide ready: [phase4-phone-session.md](docs/testing/phase4-phone-session.md). **Android passed 2026-12-09** (tracking 83–86 %, video + sound, pause/continue; camera zoom fixed, K17) — [phone-results.md](docs/testing/phone-results.md). WhatsApp (Android) passed too. Left: one iPhone |
 | 4.7 | Hosting customer videos: they must **not** go into the public repository. Decide with the founder: Cloudflare R2 (ADR 0004, free tier) or another private store | Decision recorded — **accepted** in ADR 0004 (amendment 2026-12-08): customer page + R2 on own domain (GitHub Pages forbids business use); page loads from the store (`VITE_CONTENT_URL`, e2e tested) |
 | Exit | A demo experience stable on Android + one iPhone; founder can build one for a customer | — |
 
