@@ -149,3 +149,17 @@ Start-up: engine script 2.1 s, start 1.2 s (first load on this phone; session 3 
 ## Devices and end of phone testing (2026-12-03)
 - Sessions 2–4: **iPhone 17 Air** (Safari reports 27.0.1). Sessions 5–6: **iPhone X** (Safari 18.7.9). Session 1: Android 10 phone, model unknown.
 - **Founder decision: no more phone tests in Phase 0.** Untested and accepted: iPhone steadiness with the phone resting, uploading straight from the video element, more models, in-app browsers. Carried as risks in [ADR 0001](../decisions/0001-tracking-engine.md).
+
+## Session 2026-12-09 — founder's Android (Chrome 158, Android 10), live view over Wi-Fi
+
+First session with the live view (`corepack pnpm phone`, pages with `?live`): the PC received the page state and a screen snapshot every second, so results were read during the test, not from files afterwards.
+
+| check | result |
+|---|---|
+| Camera view zoomed? | Three causes found and fixed (K17): cropped display (2026-12-08), 16:9 request, and Chrome picking a zoomed lens ("camera 4" of back cameras 0/2/3/4, found with `camtest.html`). After the fix camera 0 opens at 960x1280; founder: **"looks normal"** |
+| Tracking, own print, test page | found **83–86 %** over ~2 min of free handling; drops of 1–3 s when blurred or the print at the edge, always found again; engine 17–25 ms/frame (camera 4 had been 30–38 ms), camera 48–60 fps, every-2nd-frame mode |
+| Video on the print (customer page, local-only experience from the founder's print + demo video, not committed) | plays on the print, covering the picture; founder: **hears the beep**; not muted after the tap |
+| Point away and back | video pauses when the print is lost, continues within ~2 s when it is found again |
+| Errors | none reported by either page |
+
+Still open: WhatsApp in-app browser, one iPhone.
