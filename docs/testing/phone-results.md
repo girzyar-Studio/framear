@@ -165,3 +165,15 @@ First session with the live view (`corepack pnpm phone`, pages with `?live`): th
 | WhatsApp (link tapped in WhatsApp, Android) | WhatsApp handed the link to the phone's default browser (Chrome), so this was Chrome again: camera opens, print found within ~3 s, video plays, not muted. **WhatsApp's own in-app browser was not tested.** (A first try with the demo link showed "nothing": it was pointed at the founder's print, not the demo photo — expected.) |
 
 Still open: one iPhone; WhatsApp's and Instagram's in-app browsers.
+
+## Session 2026-12-10 — iPhone, Safari (model not reported), test page on GitHub Pages
+
+Source: a 13 s screen recording sent by the founder (WhatsApp, 384x848). Target: the founder's picture shown on a laptop screen (not paper).
+
+| check | result |
+|---|---|
+| Tracking (Track mode) | outline on the picture's edges in every checked frame (by eye, 3 frames), cube standing on it; found **86–89 %** |
+| Speed (speed line) | engine 30–31 ms/frame, picture copy 0.0 ms, camera 31–32 fps, every-2nd-frame mode → ~15 pose updates a second |
+| Camera view | whole 4:3 picture with bars above and below (no crop) |
+
+What it shows: tracking works on an iPhone through FrameAR's own engine copy (first time; Phase 0 had only MindAR on iPhone). The feared iPhone picture-copy cost (~9 ms in Phase 0) does not appear (0.0 ms as measured on the main thread). Not checked: the video page and sound on the iPhone, sideways, paper instead of a screen.
