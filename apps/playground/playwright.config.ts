@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 
 // Tracking test input: the synthetic 'static' clip (exact photo corners known) as Chrome's simulated
 // camera. Paths are relative to the repo root, where `corepack pnpm e2e` runs.
@@ -9,8 +9,13 @@ if (!existsSync('test-results/static.y4m')) {
   mkdirSync('test-results', { recursive: true });
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', '30', '-i', 'tools/phase0/out/static/frames/%04d.jpg', '-frames:v', '30', '-pix_fmt', 'yuv420p', 'test-results/static.y4m']);
 }
-// A stand-in for the customer store (ROADMAP 4.7): the demo under another name, served from another address.
-cpSync('apps/viewer/experiences/demo', 'test-results/store/store-demo', { recursive: true });
+// A stand-in for the customer store (ROADMAP 4.7): the demos under other names, served from another address.
+for (const demo of ['demo', 'demo-3d']) cpSync(`apps/viewer/experiences/${demo}`, `test-results/store/store-${demo}`, { recursive: true });
+// The store's 3D demo hangs on a wall, the built-in one lies on a table: both placements get tested.
+writeFileSync('test-results/store/store-demo-3d/experience.json', JSON.stringify({ photo: 'photo.png', model: 'model.glb', place: 'wall' }));
+mkdirSync('test-results/store/store-broken', { recursive: true });
+cpSync('apps/viewer/experiences/demo/photo.png', 'test-results/store/store-broken/photo.png');
+writeFileSync('test-results/store/store-broken/experience.json', JSON.stringify({ photo: 'photo.png', model: 'missing.glb' }));
 
 // Uses the Chrome already installed on this machine (no Playwright browser download) with its
 // built-in fake camera. A fake camera proves the page works end to end, not that tracking or

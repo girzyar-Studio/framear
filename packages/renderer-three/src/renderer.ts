@@ -22,6 +22,7 @@ export class ARRenderer {
   private sizeKey = '';
   private slots?: THREE.VideoFrameTexture[];
   private captured = 0;
+  private readonly light = new THREE.HemisphereLight(0xffffff, 0x444444, 2.5);
   /** Runs right after each draw, while the drawn picture can still be read (e.g. for a snapshot). */
   afterRender: (() => void) | null = null;
   /** Capture time of the picture now shown by syncBackground (NaN before the first capture). */
@@ -41,7 +42,17 @@ export class ARRenderer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.domElement.style.cssText = box;
     container.append(video, this.renderer.domElement);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2.5));
+    this.scene.add(this.light);
+  }
+
+  /** Soft room light from all sides, for GLB models: metal and shiny materials look black without surroundings to reflect. */
+  async useRoomLight(): Promise<void> {
+    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+    const maker = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = maker.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.6; // at 1 the demo cake's pink came out nearly white
+    maker.dispose();
+    this.light.removeFromParent();
   }
 
   /** Lens used to draw, across the video's long side. Set it from the tracker so content lines up (longSideFovFromProjection). */

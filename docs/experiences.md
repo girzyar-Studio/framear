@@ -30,6 +30,26 @@ Convert any video (phone recording, `.mov`, …) with ffmpeg:
 ffmpeg -i input.mov -vf "scale='min(1080,iw)':-2" -c:v libx264 -crf 23 -c:a aac -b:a 128k -movflags +faststart video.mp4
 ```
 
+### A 3D model instead of (or together with) the video
+Put a `.glb` file in the folder and name it in `experience.json`:
+```json
+{
+  "title": "Happy birthday, Anu",
+  "photo": "photo.jpg",
+  "model": "model.glb",
+  "place": "table",
+  "size": 0.8
+}
+```
+- `place`: `table` (photo lies flat, the model stands up out of it; the usual choice) or `wall` (photo hangs, the model faces the viewer).
+- `size`: how much of the photo the model may use, 0.8 if left out. The model's own units do not matter.
+- `animation`: name of the animation to play; left out, the file's first one plays. It runs while the photo is in view.
+- With `video` as well, the video plays on the photo and the model stands on it.
+
+Limits for a model (Google's own for phone AR, [Scene Viewer](https://developers.google.com/ar/develop/scene-viewer), checked 2026-12-13): at most **10 MB**, 100,000 triangles (30,000–50,000 is ideal), textures up to 2048 px. Aim for 5 MB or less: the customer waits for it on mobile data. Export **without** Draco, Meshopt or KTX2 compression; the page does not read those yet and says the model could not be loaded.
+
+Only use models you made or whose licence allows commercial use. Demo: https://girzyar-studio.github.io/framear/v/?e=demo-3d (our own cake, made by `apps/viewer/make-demo-model.mjs`; same photo as the video demo).
+
 ## 2. Try it on your phone (same Wi-Fi)
 `corepack pnpm viewer`, then on the phone open the `https://<PC address>:5173/?e=<name>` link it prints (accept the certificate warning once).
 

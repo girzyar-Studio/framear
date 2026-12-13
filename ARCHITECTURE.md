@@ -13,6 +13,7 @@ packages/core             contracts + browser basics, no 3D, no tracking engine
   camera.ts               Camera: rear camera into a <video>; reopens after app switch; releases on page close
   capabilities.ts         detectCapabilities(): camera, WebGL2, WASM SIMD, WebXR AR, Quick Look, in-app browser
 packages/renderer-three   Three.js drawing
+  model.ts                loadModel(): a GLB sized to the photo (table or wall), with animation; the loader is fetched only when used
   projection.ts           coverProjection(): 3D camera that matches the CSS-cropped video exactly
   video-plane.ts          createVideoPlane / videoFit: a video laid over the whole photo (fill or fit)
   renderer.ts             ARRenderer: <video> behind a transparent WebGL canvas, render loop, resize/rotation
@@ -23,7 +24,7 @@ packages/tracking-image   image tracking: FrameAR's pinned copy of the 8th Wall 
                           (photoInTarget: where the whole photo lies, incl. turning back landscape photos)
 apps/playground           test page for phones: Start → camera + spinning cube + capability list; Record 10 s (benchmark clips);
                           optional photo → Track mode (outline + cube on the photo, speed line, report download)
-apps/viewer               the customer page (Phase 4): ?e=<name> → built-in experiences/<name>/ or the customer store (VITE_CONTENT_URL) → tap → video on the photo;
+apps/viewer               the customer page (Phase 4): ?e=<name> → built-in experiences/<name>/ or the customer store (VITE_CONTENT_URL) → tap → video and/or 3D model on the photo;
                           published at /v/ next to the test page. How to make one: docs/experiences.md
 apps/bench                tracking benchmark + regression gate (corepack pnpm bench); see apps/bench/README.md
 tools/                    Phase 0 measurement tooling (Python + browser), unchanged
@@ -46,4 +47,4 @@ tools/                    Phase 0 measurement tooling (Python + browser), unchan
 Browsers do not report the lens. Without tracking, `coverProjection` uses an estimate: 65° across the video's long side (`DEFAULT_LONG_SIDE_FOV_DEG`). In Track mode the tracker's own lens model is used. Whether either matches a real phone is checked in the Phase 3 phone session (KNOWN-ISSUES K3).
 
 ## Not built yet
-Video content (Phase 4), GLB loading (Phase 5), WebXR markerless (Phase 6), packaging as an SDK (Phase 8), Studio (Phase 9+).
+WebXR markerless (Phase 6), packaging as an SDK (Phase 8), Studio (Phase 9+).

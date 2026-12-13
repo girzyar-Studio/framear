@@ -140,9 +140,10 @@ for (const [name, device] of [
 
 // Customer page (apps/viewer, Phase 4): the demo experience's photo is the synthetic 'static' target, which
 // the simulated camera shows. Its photo is 3:4 and the video fills it, so the video's corners are the photo's.
-// 'store-demo' is the same experience loaded from the stand-in customer store (another address, CORS).
-for (const name of ['demo', 'store-demo']) test(`viewer: the ${name} video plays on the photo`, async ({ playwright, baseURL }) => {
-  test.skip(name === 'store-demo' && !baseURL?.startsWith('https://localhost'), 'the stand-in store runs only with the local build');
+// 'store-…' are the same experiences loaded from the stand-in customer store (another address, CORS).
+// '…-3d' (Phase 5) has a 3D model instead of a video: its animation must run.
+for (const name of ['demo', 'store-demo', 'demo-3d', 'store-demo-3d']) test(`viewer: ${name} plays on the photo`, async ({ playwright, baseURL }) => {
+  test.skip(name.startsWith('store-') && !baseURL?.startsWith('https://localhost'), 'the stand-in store runs only with the local build');
   test.setTimeout(90_000);
   const repo = test.info().config.rootDir.replaceAll('\\', '/').replace(/apps\/playground\/e2e\/?$/, '');
   const browser = await playwright.chromium.launch({
@@ -150,7 +151,8 @@ for (const name of ['demo', 'store-demo']) test(`viewer: the ${name} video plays
     args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${repo}test-results/static.y4m`],
   });
   const page = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 640, height: 480 } })).newPage();
-  type Viewer = { ready: boolean; tracking: boolean; playing: boolean; videoTime: number; corners: number[][]; error: string };
+  const clock = name.endsWith('3d') ? 'modelTime' : 'videoTime';
+  type Viewer = { tracking: boolean; videoTime: number; modelTime: number; corners: number[][]; error: string };
   const viewer = () => page.evaluate(() => (window as unknown as { __viewer: Viewer }).__viewer);
   try {
     // Locally also the live view (?live): the page posts its state and a snapshot to the PC server.
@@ -159,22 +161,31 @@ for (const name of ['demo', 'store-demo']) test(`viewer: the ${name} video plays
     const sentFrame = live && page.waitForResponse((r) => r.url().endsWith('/__live/frame') && r.ok(), { timeout: 60_000 });
     await page.goto(`v/?e=${name}${live ? '&live' : ''}`);
     await page.getByRole('button', { name: 'Tap to start' }).click({ timeout: 30_000 });
-    await expect.poll(async () => (await viewer()).playing, { timeout: 45_000 }).toBe(true);
-    const t1 = (await viewer()).videoTime;
+    await expect.poll(async () => (await viewer())[clock], { timeout: 45_000 }).toBeGreaterThan(0);
+    const t1 = (await viewer())[clock];
     await page.waitForTimeout(1500);
     const s = await viewer();
     expect(s.error).toBe('');
     expect(s.tracking).toBe(true);
-    expect(s.videoTime, 'video keeps playing').toBeGreaterThan(t1 + 0.5);
+    expect(s[clock], 'video or animation keeps playing').toBeGreaterThan(t1 + 0.5);
     s.corners.forEach(([x, y], i) => {
-      expect(Math.abs(x - STATIC_CORNERS[i][0]), `video corner ${i} x`).toBeLessThan(4);
-      expect(Math.abs(y - STATIC_CORNERS[i][1]), `video corner ${i} y`).toBeLessThan(4);
+      expect(Math.abs(x - STATIC_CORNERS[i][0]), `photo corner ${i} x`).toBeLessThan(4);
+      expect(Math.abs(y - STATIC_CORNERS[i][1]), `photo corner ${i} y`).toBeLessThan(4);
     });
     if (sentState && sentFrame) {
       expect(JSON.parse((await sentState).request().postData()!).state.page).toBe('customer');
       expect(Number(await (await sentFrame).text()), 'snapshot JPEG bytes saved by the PC').toBeGreaterThan(2000);
     }
-    await page.screenshot({ path: `test-results/viewer-${name}.png` });
+    const png = (await page.screenshot({ path: `test-results/viewer-${name}.png` })).toString('base64');
+    if (name === 'demo-3d') { // seen from above: the cake's pink top covers the middle of the photo
+      const [r, g, b] = await page.evaluate(async (png) => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + png; await img.decode();
+        const cv = document.createElement('canvas'); const c = cv.getContext('2d')!; cv.width = cv.height = 1;
+        c.drawImage(img, 300, 225, 10, 10, 0, 0, 1, 1);
+        return [...c.getImageData(0, 0, 1, 1).data];
+      }, png);
+      expect(r > 180 && r - g > 40 && b > g, `pink in the middle, got ${r},${g},${b}`).toBe(true);
+    }
   } finally {
     await browser.close();
   }
@@ -186,6 +197,11 @@ test('viewer: a wrong link says so', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Tap to start' })).toBeHidden();
 });
 
+test('viewer: a missing 3D model says so', async ({ page, baseURL }) => {
+  test.skip(!baseURL?.startsWith('https://localhost'), 'the stand-in store runs only with the local build');
+  await page.goto('v/?e=store-broken');
+  await expect(page.locator('#status')).toContainText('3D model could not be loaded');
+});
 
 // Camera test page (phone sessions): one picture per back camera and size, each sent to the PC server.
 test('camera test page sends a picture per camera and size', async ({ page, baseURL }) => {
