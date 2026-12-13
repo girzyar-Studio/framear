@@ -11,7 +11,9 @@ if (!existsSync('test-results/static.y4m')) {
 }
 // A stand-in for the customer store (ROADMAP 4.7): the demos under other names, served from another address.
 for (const demo of ['demo', 'demo-3d']) cpSync(`apps/viewer/experiences/${demo}`, `test-results/store/store-${demo}`, { recursive: true });
-// The store's 3D demo hangs on a wall, the built-in one lies on a table: both placements get tested.
+// The store's 3D demo hangs on a wall and is Meshopt-compressed, the built-in one lies on a table and is plain:
+// both placements and both file kinds get tested.
+cpSync('apps/playground/e2e/model-meshopt.glb', 'test-results/store/store-demo-3d/model.glb');
 writeFileSync('test-results/store/store-demo-3d/experience.json', JSON.stringify({ photo: 'photo.png', model: 'model.glb', place: 'wall' }));
 mkdirSync('test-results/store/store-broken', { recursive: true });
 cpSync('apps/viewer/experiences/demo/photo.png', 'test-results/store/store-broken/photo.png');

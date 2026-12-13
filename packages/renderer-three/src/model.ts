@@ -26,7 +26,7 @@ export interface LoadedModel {
 }
 
 /**
- * Loads a GLB and places it on a tracked photo; `photo` is where the whole photo lies (prepareTarget().photo).
+ * Loads a GLB (plain or Meshopt-compressed) and places it on a tracked photo; `photo` is where the whole photo lies (prepareTarget().photo).
  * Plays the named animation, or the file's first one. The GLB loader is fetched only when this is called.
  */
 export async function loadModel(
@@ -34,8 +34,8 @@ export async function loadModel(
   photo: { width: number; height: number; rotation: number },
   options: { place?: ModelPlace; size?: number; animation?: string } = {},
 ): Promise<LoadedModel> {
-  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-  const gltf = await new GLTFLoader().loadAsync(url);
+  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
   const place = options.place ?? 'table';
   const box = new THREE.Box3().setFromObject(gltf.scene);
   const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());

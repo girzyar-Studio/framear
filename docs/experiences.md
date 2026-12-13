@@ -46,7 +46,13 @@ Put a `.glb` file in the folder and name it in `experience.json`:
 - `animation`: name of the animation to play; left out, the file's first one plays. It runs while the photo is in view.
 - With `video` as well, the video plays on the photo and the model stands on it.
 
-Limits for a model (Google's own for phone AR, [Scene Viewer](https://developers.google.com/ar/develop/scene-viewer), checked 2026-12-13): at most **10 MB**, 100,000 triangles (30,000–50,000 is ideal), textures up to 2048 px. Aim for 5 MB or less: the customer waits for it on mobile data. Export **without** Draco, Meshopt or KTX2 compression; the page does not read those yet and says the model could not be loaded.
+Limits for a model (Google's own for phone AR, [Scene Viewer](https://developers.google.com/ar/develop/scene-viewer), checked 2026-12-13): at most **10 MB**, 100,000 triangles (30,000–50,000 is ideal), textures up to 2048 px. Aim for 5 MB or less: the customer waits for it on mobile data.
+
+Make the file smaller with the free tool gltf-transform (the demo cake: 340 KB → 58 KB), and look at the result before sending it out:
+```powershell
+npx @gltf-transform/cli@4.5.0 optimize model-original.glb model.glb --compress meshopt --texture-compress webp --texture-size 2048
+```
+The page reads plain and Meshopt-compressed files, not Draco or KTX2.
 
 Only use models you made or whose licence allows commercial use. Demo: https://girzyar-studio.github.io/framear/v/?e=demo-3d (our own cake, made by `apps/viewer/make-demo-model.mjs`; same photo as the video demo).
 

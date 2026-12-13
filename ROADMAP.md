@@ -82,5 +82,22 @@ Goal: a customer scans a link, points the phone at their printed photo, and a vi
 | 4.7 | Hosting customer videos: they must **not** go into the public repository. Decide with the founder: Cloudflare R2 (ADR 0004, free tier) or another private store | Decision recorded — **accepted** in ADR 0004 (amendment 2026-12-08): customer page + R2 on own domain (GitHub Pages forbids business use); page loads from the store (`VITE_CONTENT_URL`, e2e tested) |
 | Exit | A demo experience stable on Android + one iPhone; founder can build one for a customer | — |
 
+## Phase 5 — 3D models on the photo: **in progress — 5.1–5.4 done on the PC (2026-12-13); next: phone check 5.5**
+
+Started by the founder's decision with one Phase 4 check **skipped, not passed**: the customer page with video and sound on an iPhone (KNOWN-ISSUES K15).
+
+Goal: the same customer page shows an animated 3D model (GLB file) on the printed photo, with or without a video.
+
+| Step | What | Done when |
+|---|---|---|
+| 5.1 | `renderer-three`: load a GLB (plain or Meshopt-compressed), size it to the photo, stand it on a photo lying on a table or face the viewer from a photo on a wall, neutral room light, play its animation | Unit tests on the size maths — **done** |
+| 5.2 | `apps/viewer`: `model` in `experience.json`, alone or with `video`; the loader is downloaded only when an experience has a model | A demo with our own model works — **done** (`?e=demo-3d`) |
+| 5.3 | Automated check: the model is on the photo, visible, and its animation runs | Playwright — **done** (both placements; photo corners within 4 px) |
+| 5.4 | Model limits and how to prepare a model written down (Google's limits for phone AR: 10 MB, 100,000 triangles, 2048 px textures) | **done** — [docs/experiences.md](docs/experiences.md) |
+| 5.5 | Founder's Android over Wi-Fi (live view): looks right, load time, speed | Results in [phone-results.md](docs/testing/phone-results.md) |
+| Exit | Models load within the agreed time on a mid-range phone and tracking keeps up | Load time to be agreed with the founder after 5.5 |
+
+Not in Phase 5: models without a photo (Phases 6 and 7, including iPhone USDZ files), tapping or turning models, an upload site (Phase 10).
+
 ## Later phases
-5 GLB/animation · 6 Android WebXR markerless · 7 iOS markerless re-check · 8 SDK packaging · 9 Studio site · 10 Uploads/publishing/QR/accounts (database decision) · 11 Payments/dashboard · 12 Pilot (in-app browser check first).
+6 Android WebXR markerless · 7 iOS markerless re-check · 8 SDK packaging · 9 Studio site · 10 Uploads/publishing/QR/accounts (database decision) · 11 Payments/dashboard · 12 Pilot (in-app browser check first).
