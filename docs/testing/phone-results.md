@@ -177,3 +177,9 @@ Source: a 13 s screen recording sent by the founder (WhatsApp, 384x848). Target:
 | Camera view | whole 4:3 picture with bars above and below (no crop) |
 
 What it shows: tracking works on an iPhone through FrameAR's own engine copy (first time; Phase 0 had only MindAR on iPhone). The feared iPhone picture-copy cost (~9 ms in Phase 0) does not appear (0.0 ms as measured on the main thread). Not checked: the video page and sound on the iPhone, sideways, paper instead of a screen.
+
+## Session 2026-12-13 — founder's Android (Brave), 3D model: **started, not finished**
+
+- Founder: the 3D model "looks good" on the phone. Which page and which photo were used is not known (asked, not answered), and **nothing was measured**: no load time, speed or tracking numbers.
+- The live view did not work: the phone got ERR_ADDRESS_UNREACHABLE for the PC (192.168.31.51, Wi-Fi "GIRI"). The PC side was fine (server answering, firewall rule allows Node on this network type), but the PC did not see the phone on that Wi-Fi. Cause not confirmed: phone on another Wi-Fi, or the router keeping devices apart.
+- Next time: check the phone's Wi-Fi name first; if it still fails, connect the PC to the phone's hotspot. The PC's address changes with the network.

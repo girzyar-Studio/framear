@@ -94,7 +94,7 @@ Goal: the same customer page shows an animated 3D model (GLB file) on the printe
 | 5.2 | `apps/viewer`: `model` in `experience.json`, alone or with `video`; the loader is downloaded only when an experience has a model | A demo with our own model works — **done** (`?e=demo-3d`) |
 | 5.3 | Automated check: the model is on the photo, visible, and its animation runs | Playwright — **done** (both placements; photo corners within 4 px) |
 | 5.4 | Model limits and how to prepare a model written down (Google's limits for phone AR: 10 MB, 100,000 triangles, 2048 px textures) | **done** — [docs/experiences.md](docs/experiences.md) |
-| 5.5 | Founder's Android over Wi-Fi (live view): looks right, load time, speed | Results in [phone-results.md](docs/testing/phone-results.md) |
+| 5.5 | Founder's Android over Wi-Fi (live view): looks right, load time, speed | Results in [phone-results.md](docs/testing/phone-results.md) — started 2026-12-13: founder says it looks good; load time and speed not measured yet (phone could not reach the PC) |
 | Exit | Models load within the agreed time on a mid-range phone and tracking keeps up | Load time to be agreed with the founder after 5.5 |
 
 Not in Phase 5: models without a photo (Phases 6 and 7, including iPhone USDZ files), tapping or turning models, an upload site (Phase 10).
