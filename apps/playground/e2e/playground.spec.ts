@@ -222,3 +222,12 @@ test('camera test page sends a picture per camera and size', async ({ page, base
   await expect(page.locator('#status')).toContainText('Done: 5 pictures', { timeout: 45_000 }); // the fake camera: one back camera x 5 sizes
   await expect.poll(() => frames).toBe(5);
 });
+
+// AR check page (Phase 6). Desktop Chrome has no AR, so the "no" path is tested here; AR itself needs a real phone.
+test('AR check page names the browser and explains why AR did not start', async ({ page }) => {
+  await page.goto('archeck.html');
+  await expect(page.locator('#rows')).toContainText('Browser says AR worksNO');
+  await expect(page.locator('#rows')).toContainText(/Browser.*Chrome \d+/);
+  await page.getByRole('button', { name: 'Start AR' }).click();
+  await expect(page.locator('#rows')).toContainText(/Really startedNO\. \w+Error/);
+});

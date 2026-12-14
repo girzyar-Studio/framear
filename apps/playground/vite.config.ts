@@ -36,8 +36,8 @@ function liveView(): Plugin {
 // HTTPS (self-signed) so phones on the same Wi-Fi may use the camera.
 // publicDir: the tracking engine's files, served untouched (packages/tracking-image/src/image-tracker.ts).
 // base './': the built page works from any folder, e.g. GitHub Pages' https://<user>.github.io/<repo>/.
-// camtest.html: camera test page for phone sessions (src/camtest.ts).
+// camtest.html, archeck.html: test pages for phone sessions (src/camtest.ts, src/archeck.ts).
 export default defineConfig({
   plugins: [basicSsl(), liveView()], base: './', publicDir: '../../packages/tracking-image/vendor',
-  build: { target: 'es2022', rolldownOptions: { input: { main: fileURLToPath(new URL('index.html', import.meta.url)), camtest: fileURLToPath(new URL('camtest.html', import.meta.url)) } } },
+  build: { target: 'es2022', rolldownOptions: { input: { main: fileURLToPath(new URL('index.html', import.meta.url)), camtest: fileURLToPath(new URL('camtest.html', import.meta.url)), archeck: fileURLToPath(new URL('archeck.html', import.meta.url)) } } },
 });

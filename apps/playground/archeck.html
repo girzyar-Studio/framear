@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrameAR: AR without a photo?</title>
+<style>
+  html, body { margin: 0; background: #000; color: #fff; font: 16px/1.45 system-ui, sans-serif; }
+  main { padding: 16px; max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 6px 8px 6px 0; border-top: 1px solid #333; vertical-align: top; overflow-wrap: anywhere; }
+  td:first-child { color: #9ca3af; width: 42%; }
+  button { font: inherit; font-size: 18px; padding: 14px 22px; margin: 16px 0; border-radius: 10px; border: 0; background: #2563eb; color: #fff; }
+  #overlay { display: none; }
+  #overlay:xr-overlay { display: block; position: fixed; inset: 0; background: transparent; }
+  #hint { position: absolute; left: 16px; right: 16px; bottom: 96px; text-align: center; font-size: 18px; text-shadow: 0 1px 4px #000; }
+  #stop { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AR without a photo: check</h1>
+  <table id="rows"></table>
+  <button id="start">Start AR</button>
+  <p>After trying AR, take a screenshot of this page.</p>
+</main>
+<div id="overlay"><div id="hint"></div><button id="stop">Stop</button></div>
+<script type="module" src="/src/archeck.ts"></script>
+</body>
+</html>
