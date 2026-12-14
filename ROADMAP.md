@@ -50,7 +50,7 @@ Goal: one command scores tracking quality on fixed test footage — synthetic (e
 | 2.5 | **Founder (≈5 min, Android):** record 4 clips of a printed photo — phone resting still, slow move, fast move, photo partly covered by a hand | Clips sent; baselines stored in `docs/testing/` — **done**: second set (design shown on the PC monitor), report [docs/testing/real-clips/](docs/testing/real-clips/README.md) |
 | Exit | Synthetic + 4 real-clip baselines stored; gate proven to catch a regression | **done** — caveats: monitor instead of paper, target cut from the footage (no original file) |
 
-## Phase 3 — Image tracking: **in progress — 3.1–3.5 done on the PC; waiting for the phone session (3.6) (2026-12-06)**
+## Phase 3 — Image tracking: **complete (2026-12-14), one check open: phone held sideways (passed on the PC, never recorded on a real phone, K9)**
 
 Goal: a phone opens a page, the user points it at their photo, and a 3D object sits on the photo and stays there — through FrameAR's own tracking package, steady enough to sell (ADR 0001). Phase 2's `corepack pnpm bench` is the safety net for every step.
 
@@ -67,7 +67,7 @@ Goal: a phone opens a page, the user points it at their photo, and a 3D object s
 
 Not in Phase 3: MindAR as a shipped fallback (stays in the bench only, per ADR 0001 "no new work"), video content (Phase 4), in-app browsers (before the pilot). Optional during 3.1: one bench run of engine `0.1.1-alpha.1` (published 2026-11-23) — adopt only if better and no longer alpha.
 
-## Phase 4 — Video AR, first sellable offer: **in progress — 4.1–4.5 done on the PC (2026-12-07); 4.6 guide ready, 4.7 accepted + page support ready (2026-12-08); published site passes the browser tests; waiting: phone session on GitHub Pages. Cloudflare + domain later, before the first paying customer ([docs/hosting-setup.md](docs/hosting-setup.md))**
+## Phase 4 — Video AR, first sellable offer: **in progress — 4.1–4.5 done on the PC (2026-12-07); 4.6 guide ready, 4.7 accepted + page support ready (2026-12-08); published site passes the browser tests; **phone checks passed on Android and iPhone (2026-12-14)**; open: Cloudflare + domain later, before the first paying customer ([docs/hosting-setup.md](docs/hosting-setup.md))**
 
 Goal: a customer scans a link, points the phone at their printed photo, and a video plays exactly on the photo, with sound. The founder builds each experience by hand ("concierge") — no upload site yet (Phase 10).
 
@@ -78,13 +78,13 @@ Goal: a customer scans a link, points the phone at their printed photo, and a vi
 | 4.3 | `apps/viewer`: the customer page. `?e=<name>` loads `experience.json` (photo, video, fill/fit, loop) → Start → tracking + video, sound after the tap (phone autoplay rules), loading progress, clear messages | Works with a demo experience — **done** (generated demo photo + video) |
 | 4.4 | Automated check: Chrome's simulated camera shows the synthetic photo; the video plays and sits on the photo | Playwright: video time advances, video corners within a few px of the photo — **done** (within 4 px) |
 | 4.5 | Published with the test page (`/framear/v/?e=demo`); how to make a new experience written down | Founder can make one by following the doc — doc: [docs/experiences.md](docs/experiences.md); demo live at `/framear/v/?e=demo` |
-| 4.6 | **One bundled phone session** (Android + iPhone): Phase 3 checks (lag fix, speed, iPhone picture copy) + a video experience on a print | Results in `docs/testing/` — guide ready: [phase4-phone-session.md](docs/testing/phase4-phone-session.md). **Android passed 2026-12-09** (tracking 83–86 %, video + sound, pause/continue; camera zoom fixed, K17) — [phone-results.md](docs/testing/phone-results.md). A link tapped in WhatsApp opened in Chrome on this phone (works); WhatsApp's own browser untested. **iPhone Safari tracking passed 2026-12-10** (86–89 %, outline on the edges, engine 31 ms). Left: iPhone video + sound |
+| 4.6 | **One bundled phone session** (Android + iPhone): Phase 3 checks (lag fix, speed, iPhone picture copy) + a video experience on a print | Results in `docs/testing/` — guide ready: [phase4-phone-session.md](docs/testing/phase4-phone-session.md). **Android passed 2026-12-09** (tracking 83–86 %, video + sound, pause/continue; camera zoom fixed, K17) — [phone-results.md](docs/testing/phone-results.md). A link tapped in WhatsApp opened in Chrome on this phone (works); WhatsApp's own browser untested. **iPhone Safari tracking passed 2026-12-10** (86–89 %, outline on the edges, engine 31 ms). **iPhone video + sound passed 2026-12-14** — **done** |
 | 4.7 | Hosting customer videos: they must **not** go into the public repository. Decide with the founder: Cloudflare R2 (ADR 0004, free tier) or another private store | Decision recorded — **accepted** in ADR 0004 (amendment 2026-12-08): customer page + R2 on own domain (GitHub Pages forbids business use); page loads from the store (`VITE_CONTENT_URL`, e2e tested) |
 | Exit | A demo experience stable on Android + one iPhone; founder can build one for a customer | — |
 
 ## Phase 5 — 3D models on the photo: **in progress — 5.1–5.4 done on the PC (2026-12-13); next: phone check 5.5**
 
-Started by the founder's decision with one Phase 4 check **skipped, not passed**: the customer page with video and sound on an iPhone (KNOWN-ISSUES K15).
+Started by the founder's decision before the iPhone check of video + sound (Phase 4); that check passed the next day, 2026-12-14.
 
 Goal: the same customer page shows an animated 3D model (GLB file) on the printed photo, with or without a video.
 

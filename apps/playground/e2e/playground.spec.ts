@@ -103,8 +103,16 @@ for (const [name, device] of [
   try {
     await page.goto('./');
     await page.locator('#photo').setInputFiles(`${repo}tools/phase0/out/static/target.png`);
+    // From its first moment, also while the tracker still loads, the camera picture must fit the screen (an iPhone
+    // showed it at its raw size, zoomed in, during "Getting ready", 2026-12-14).
+    await page.evaluate(() => {
+      const w = window as unknown as { __tallest: number }; w.__tallest = 0;
+      const look = () => { w.__tallest = Math.max(w.__tallest, document.querySelector('#stage video')?.getBoundingClientRect().height ?? 0); requestAnimationFrame(look); };
+      look();
+    });
     await page.getByRole('button', { name: 'Start camera' }).click();
     await expect(page.locator('#status')).toContainText('Tracking', { timeout: 45_000 });
+    expect(await page.evaluate(() => (window as unknown as { __tallest: number }).__tallest), 'camera picture never larger than the screen').toBeLessThanOrEqual(page.viewportSize()!.height);
     await expect.poll(async () => (await state(page)).tracking, { timeout: 20_000 }).toBe(true);
     await page.waitForTimeout(1000); // let the engine settle past its first-detection dropout
     const s = await state(page);

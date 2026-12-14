@@ -43,6 +43,7 @@ export class ARRenderer {
     this.renderer.domElement.style.cssText = box;
     container.append(video, this.renderer.domElement);
     this.scene.add(this.light);
+    this.fitToView(); // now, not at start(): until then the camera picture would show at its raw size, zoomed in
   }
 
   /** Soft room light from all sides, for GLB models: metal and shiny materials look black without surroundings to reflect. */

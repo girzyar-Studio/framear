@@ -183,3 +183,18 @@ What it shows: tracking works on an iPhone through FrameAR's own engine copy (fi
 - Founder: the 3D model "looks good" on the phone. Which page and which photo were used is not known (asked, not answered), and **nothing was measured**: no load time, speed or tracking numbers.
 - The live view did not work: the phone got ERR_ADDRESS_UNREACHABLE for the PC (192.168.31.51, Wi-Fi "GIRI"). The PC side was fine (server answering, firewall rule allows Node on this network type), but the PC did not see the phone on that Wi-Fi. Cause not confirmed: phone on another Wi-Fi, or the router keeping devices apart.
 - Next time: check the phone's Wi-Fi name first; if it still fails, connect the PC to the phone's hotspot. The PC's address changes with the network.
+
+## Session 2026-12-14 — iPhone, Safari (model not reported), customer page with video and sound: **passed**
+
+Source: a 38 s screen recording with sound from the founder (kept local). Published page `/v/?e=demo`, mobile data (5G). Target: the demo photo on another phone's screen, in a dark room. The recording's sound was compared with the demo video's own tone (440 Hz).
+
+| check | result |
+|---|---|
+| Opening | link tapped in WhatsApp opened in **Safari** (so WhatsApp's own browser is still untested); "Tap to start" ready about 2 s later |
+| Video on the photo | plays, covering the photo, in every checked frame |
+| Sound | the 440 Hz beep is in the recording whenever the video plays, silence otherwise: sound works on the iPhone |
+| Point away and back (twice) | video and beep stop, then continue; about 0.5 s after the photo was fully in view again |
+| Bright screen in a dark room | the photo is overexposed for a moment at first; found all the same |
+| Bug found | during "Getting ready…" the camera picture showed at its raw size (zoomed in) for under half a second. Fixed the same day: the picture is fitted from its first moment (K17), e2e test added |
+
+Not checked on the iPhone: the 3D model, a paper print, sideways. Never recorded on any real phone: sideways.
