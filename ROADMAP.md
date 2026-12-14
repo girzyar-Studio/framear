@@ -101,3 +101,15 @@ Not in Phase 5: models without a photo (Phases 6 and 7, including iPhone USDZ fi
 
 ## Later phases
 6 Android WebXR markerless · 7 iOS markerless re-check · 8 SDK packaging · 9 Studio site · 10 Uploads/publishing/QR/accounts (database decision) · 11 Payments/dashboard · 12 Pilot (in-app browser check first).
+
+### Asked for by the founder, to build in Phase 10 (added 2026-12-15, not started)
+**Order form: the customer gives their video in one of two ways** (example seen by the founder in a photo-gift shop's order form):
+1. **Upload a file:** MP4 or MOV, up to 200 MB.
+2. **Or paste a link:** Google Drive, YouTube or Instagram.
+
+To settle when it is built [all A, not researched yet]:
+- The AR page needs the video as a **file** it can draw on the photo. A link alone is not enough: the video behind it has to be fetched and stored first.
+- **Google Drive:** probably workable if the customer shares the file with "anyone with the link"; check large files.
+- **YouTube and Instagram:** check whether their terms allow fetching a video at all, also for the customer's own video. If not: accept the link only as a note for the founder and ask the customer for the original file.
+- Every video has to be converted to the page's format (H.264, up to 1080 px, at most 20 MB: docs/experiences.md), so 200 MB uploads and MOV files need a conversion step and somewhere to run it.
+- Customers must confirm that the photo and video are theirs to use.
