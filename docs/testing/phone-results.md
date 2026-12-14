@@ -198,3 +198,23 @@ Source: a 38 s screen recording with sound from the founder (kept local). Publis
 | Bug found | during "Getting ready…" the camera picture showed at its raw size (zoomed in) for under half a second. Fixed the same day: the picture is fitted from its first moment (K17), e2e test added |
 
 Not checked on the iPhone: the 3D model, a paper print, sideways. Never recorded on any real phone: sideways.
+
+## Session 2026-12-14 (evening) — founder's Android, 3D models (step 5.5): **passed**, live view over Wi-Fi
+
+Target: the founder's own print on a wall; local-only experiences (not committed), `place: wall`. Wi-Fi "Tenda_589F40". "Found" counts all samples, one a second, including those with the print out of view.
+
+| | cake (the demo model) | heavy model at the guide's limits |
+|---|---|---|
+| Model | 340 KB, vertex colours only | 4.2 MB, 100,000 triangles, three 2048 px textures |
+| Load + prepare, over Wi-Fi | **0.2 s** | **1.2 s** |
+| Tracker, median (90 % below) | 27 ms/frame (38 ms) | 25 ms/frame (26 ms) |
+| Found | 63 % upright (two long stretches with the print out of view), 79 % sideways | 79 % |
+| Founder | — | "smooth" |
+| Freeze when it first appears | — | none in the data (the page reported every second without a gap) |
+| Errors | none | none |
+
+- A heavy model does not slow the tracker down.
+- **Phone held sideways, first time on a real phone (K9):** works with rotation locked (page stays upright) and with auto-rotate on (page 751x267, camera 1280x960); in the checked snapshots the cake sits on the print.
+- Seen from below, the model shows its underside: right for something standing out from a wall.
+- What a customer downloads besides the model, compressed: page 0.15 MB + tracking engine 1.6 MB.
+- Not measured: loading over mobile data, a 3D model on an iPhone, drawing speed in frames per second (only the founder's eye).
