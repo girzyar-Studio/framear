@@ -82,7 +82,7 @@ Goal: a customer scans a link, points the phone at their printed photo, and a vi
 | 4.7 | Hosting customer videos: they must **not** go into the public repository. Decide with the founder: Cloudflare R2 (ADR 0004, free tier) or another private store | Decision recorded — **accepted** in ADR 0004 (amendment 2026-12-08): customer page + R2 on own domain (GitHub Pages forbids business use); page loads from the store (`VITE_CONTENT_URL`, e2e tested) |
 | Exit | A demo experience stable on Android + one iPhone; founder can build one for a customer | — |
 
-## Phase 5 — 3D models on the photo: **5.1–5.5 done, Android passed (2026-12-14); open: the founder agrees on the maximum load time**
+## Phase 5 — 3D models on the photo: **complete (2026-12-14)**; 3D on an iPhone and loading over mobile data not tested
 
 Started by the founder's decision before the iPhone check of video + sound (Phase 4); that check passed the next day, 2026-12-14.
 
@@ -95,7 +95,7 @@ Goal: the same customer page shows an animated 3D model (GLB file) on the printe
 | 5.3 | Automated check: the model is on the photo, visible, and its animation runs | Playwright — **done** (both placements; photo corners within 4 px) |
 | 5.4 | Model limits and how to prepare a model written down (Google's limits for phone AR: 10 MB, 100,000 triangles, 2048 px textures) | **done** — [docs/experiences.md](docs/experiences.md) |
 | 5.5 | Founder's Android over Wi-Fi (live view): looks right, load time, speed | Results in [phone-results.md](docs/testing/phone-results.md) — **done 2026-12-14**: 4.2 MB / 100,000 triangles loads in 1.2 s over Wi-Fi, tracker 25 ms/frame, smooth |
-| Exit | Models load within the agreed time on a mid-range phone and tracking keeps up | Proposed: "Tap to start" within 5 s on 4G (10 Mbit/s) for a model up to 5 MB (calculated, about 4–5 s; not measured on mobile data) |
+| Exit | Models load within the agreed time on a mid-range phone and tracking keeps up | **Agreed by the founder 2026-12-14:** "Tap to start" within 5 s on 4G (10 Mbit/s) for a model up to 5 MB (calculated, about 4–5 s; not measured on mobile data) |
 
 Not in Phase 5: models without a photo (Phases 6 and 7, including iPhone USDZ files), tapping or turning models, an upload site (Phase 10).
 

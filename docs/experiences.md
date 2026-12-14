@@ -46,7 +46,7 @@ Put a `.glb` file in the folder and name it in `experience.json`:
 - `animation`: name of the animation to play; left out, the file's first one plays. It runs while the photo is in view.
 - With `video` as well, the video plays on the photo and the model stands on it.
 
-Limits for a model (Google's own for phone AR, [Scene Viewer](https://developers.google.com/ar/develop/scene-viewer), checked 2026-12-13): at most **10 MB**, 100,000 triangles (30,000–50,000 is ideal), textures up to 2048 px. Aim for 5 MB or less: the customer waits for it on mobile data.
+Limits for a model (Google's own for phone AR, [Scene Viewer](https://developers.google.com/ar/develop/scene-viewer), checked 2026-12-13): at most **10 MB**, 100,000 triangles (30,000–50,000 is ideal), textures up to 2048 px. Keep it to **5 MB or less**: agreed limit, so that the page is ready to start within 5 seconds on 4G.
 
 Make the file smaller with the free tool gltf-transform (the demo cake: 340 KB → 58 KB), and look at the result before sending it out:
 ```powershell
