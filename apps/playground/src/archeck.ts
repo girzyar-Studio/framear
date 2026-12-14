@@ -46,7 +46,7 @@ async function start() {
   row('Really started', 'YES');
   row('Features', session.enabledFeatures?.join(', ') ?? 'not told by the browser');
   const t0 = performance.now();
-  let surfaceMs = 0, frames = 0, boxes = 0;
+  let surfaceMs = 0, frames = 0, boxes = 0, taps = 0, selects = 0;
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   session.addEventListener('end', () => {
     renderer.setAnimationLoop(null);
@@ -54,10 +54,10 @@ async function start() {
     const s = (performance.now() - t0) / 1000;
     row('Floor or table found', surfaceMs ? `YES, after ${(surfaceMs / 1000).toFixed(1)} s` : `NO, in ${s.toFixed(0)} s`);
     row('Boxes placed', String(boxes));
+    row('Taps heard', `${taps} on the page, ${selects} AR taps (select)`);
     row('Speed', `${(frames / s).toFixed(0)} frames a second`);
   });
-  $('stop').onclick = () => void session.end();
-  $('stop').addEventListener('beforexrselect', (e) => e.preventDefault()); // the Stop tap must not place a box
+  $('stop').onclick = (e) => { e.stopPropagation(); void session.end(); }; // the Stop tap must not place a box
   $('hint').textContent = 'Point at the floor or a table and move the phone slowly';
 
   try {
@@ -69,14 +69,19 @@ async function start() {
     renderer.xr.setReferenceSpaceType('local');
     await renderer.xr.setSession(session);
     const hits = await session.requestHitTestSource!({ space: await session.requestReferenceSpace('viewer') });
-    session.addEventListener('select', () => {
+    const place = () => {
       if (!ring.visible) return;
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1).translate(0, 0.05, 0), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
       box.applyMatrix4(ring.matrix);
       scene.add(box);
       boxes++;
       $('hint').textContent = 'Walk around the box: does it stay in its place? Each side is 10 cm.';
-    });
+    };
+    // Ordinary page taps where the page lies over the camera picture: in Samsung Internet (2026-12-14) the AR tap
+    // event never came, while the Stop button's click did. 'select' only where the browser shows no page in AR.
+    const overlay = !!session.domOverlayState;
+    $('overlay').onclick = () => { taps++; if (overlay) place(); };
+    session.addEventListener('select', () => { selects++; if (!overlay) place(); });
     renderer.setAnimationLoop((_, frame) => {
       frames++;
       const space = renderer.xr.getReferenceSpace();
@@ -94,5 +99,7 @@ async function start() {
   }
 }
 
+window.addEventListener('error', (e) => row('Error', e.message));
+window.addEventListener('unhandledrejection', (e) => row('Error', reason(e.reason)));
 $('start').onclick = () => void start();
 void report();

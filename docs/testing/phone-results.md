@@ -218,3 +218,16 @@ Target: the founder's own print on a wall; local-only experiences (not committed
 - Seen from below, the model shows its underside: right for something standing out from a wall.
 - What a customer downloads besides the model, compressed: page 0.15 MB + tracking engine 1.6 MB.
 - Not measured: loading over mobile data, a 3D model on an iPhone, drawing speed in frames per second (only the founder's eye).
+
+## Session 2026-12-14 (night) — AR without a photo (WebXR), first check for Phase 6
+
+Page: `/framear/archeck.html`. Source: a 25 s screen recording from the founder (kept local). **Phone: Samsung SM-S938B (Galaxy S25 Ultra), Android 17, Samsung Internet 31 (Chromium 148)**. By its screen shape not the Android phone of the earlier sessions (364x793 CSS px there).
+
+| check | result |
+|---|---|
+| Browser says AR works / AR really starts | YES / YES; features: local, viewer, hit-test, dom-overlay, anchors |
+| Speed | 81 frames a second (a first 2 s try) |
+| Finds a surface | yes: light floor tiles and a dark desk mat; the ring lies flat on both and follows the phone |
+| Tapping places a box | **no**: the AR tap event (`select`) did not arrive in this browser, ordinary page taps did (Stop button). Page changed the same day to use ordinary taps; not yet confirmed on the phone |
+
+Open: does a placed box stay in its place; Chrome and Brave; why the founder's other Android said yes on 2026-12-04 (Brave) and no on 2026-12-08 (browser not known: Brave calls itself Chrome).
