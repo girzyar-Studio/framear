@@ -1,14 +1,15 @@
-// The customer page: ?e=<name> -> experiences/<name>/experience.json -> tap -> the video and/or 3D model on the photo.
+// The customer page: ?e=<name> -> experiences/<name>/experience.json -> tap -> the video and/or 3D model on the photo,
+// or (mode 'floor', Android) the 3D model on the floor or a table, without a photo.
 import * as THREE from 'three';
 import { Camera, detectCapabilities, liveReporter } from '@framear/core';
-import { ARRenderer, applyPose, createVideoPlane, loadModel, longSideFovFromProjection, type LoadedModel, type ModelPlace, type VideoFit } from '@framear/renderer-three';
+import { ARRenderer, applyPose, createVideoPlane, floorARSupported, loadModel, longSideFovFromProjection, startFloorAR, type LoadedModel, type ModelPlace, type VideoFit } from '@framear/renderer-three';
 import { ImageTracker, prepareTarget } from '@framear/tracking-image';
 
 // docs/experiences.md explains the fields. A video, a model (GLB), or both.
 interface Experience {
-  title?: string; photo: string;
+  title?: string; photo?: string; mode?: 'photo' | 'floor';
   video?: string; fit?: VideoFit; loop?: boolean;
-  model?: string; place?: ModelPlace; size?: number; animation?: string;
+  model?: string; place?: ModelPlace; size?: number; height?: number; animation?: string;
 }
 
 // Demo experiences are built into the page from apps/viewer/experiences/ (the repository is public: demo
@@ -25,7 +26,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const ui = $('ui'), status = $('status'), startBtn = $<HTMLButtonElement>('start');
 
 // Read by the Playwright test.
-const state = { ready: false, tracking: false, playing: false, videoTime: 0, corners: [] as number[][], modelLoadMs: 0, modelTime: 0, engineMs: 0, error: '' };
+const state = { ready: false, tracking: false, playing: false, videoTime: 0, corners: [] as number[][], modelLoadMs: 0, modelTime: 0, engineMs: 0, surface: false, placed: 0, modelAt: [] as number[], error: '' };
 (window as unknown as { __viewer: typeof state }).__viewer = state;
 
 function show(text: string, isError = false) {
@@ -58,7 +59,8 @@ async function findExperience(): Promise<Experience | undefined> {
 
 void findExperience().then((exp) => {
   const found = (file: unknown) => typeof file === 'string' && !!fileUrl(file);
-  if (!exp || !found(exp.photo) || !(exp.video || exp.model) || (exp.video && !found(exp.video)) || (exp.model && !found(exp.model))) {
+  const floor = exp?.mode === 'floor';
+  if (!exp || (floor ? !found(exp.model) : !found(exp.photo) || !(exp.video || exp.model) || (exp.video && !found(exp.video)) || (exp.model && !found(exp.model)))) {
     startBtn.hidden = true;
     show('This link does not lead to an experience. Please check the link you were sent.', true);
     return;
@@ -67,14 +69,14 @@ void findExperience().then((exp) => {
   detectCapabilities().then((c) => {
     if (c.inAppBrowser) show(`Opened inside ${c.inAppBrowser}. If the camera does not start, open this link in Chrome or Safari.`, true);
   });
-  void prepare(exp);
+  void (floor ? prepareFloor(exp) : prepare(exp));
 });
 
 type Target = Awaited<ReturnType<typeof prepareTarget>>;
 
 async function prepare(exp: Experience) {
   // Everything that needs no tap is loaded first, so the experience starts quickly after it.
-  const getTarget = fetch(fileUrl(exp.photo)!).then((r) => { if (!r.ok) throw new Error('the photo could not be loaded'); return r.blob(); }).then(prepareTarget);
+  const getTarget = fetch(fileUrl(exp.photo!)!).then((r) => { if (!r.ok) throw new Error('the photo could not be loaded'); return r.blob(); }).then(prepareTarget);
   const [target, video, model] = await Promise.all([
     getTarget,
     exp.video ? prepareVideo(fileUrl(exp.video)!, exp.loop ?? true) : undefined,
@@ -86,11 +88,46 @@ async function prepare(exp: Experience) {
   startBtn.onclick = () => void run(exp, target, video, model);
 }
 
-async function prepareModel(exp: Experience, photo: Target['photo']): Promise<LoadedModel> {
+async function prepareModel(exp: Experience, photo: Target['photo'] | null): Promise<LoadedModel> {
   const t0 = performance.now();
-  const model = await loadModel(fileUrl(exp.model!)!, photo, exp).catch((err) => { throw new Error('the 3D model could not be loaded: ' + (err?.message ?? err)); });
+  const model = await loadModel(fileUrl(exp.model!)!, photo, photo ? exp : { ...exp, place: 'floor' }).catch((err) => { throw new Error('the 3D model could not be loaded: ' + (err?.message ?? err)); });
   state.modelLoadMs = Math.round(performance.now() - t0);
+  const update = model.update;
+  model.update = (seconds) => { state.modelTime += seconds; update(seconds); };
   return model;
+}
+
+// Mode 'floor' (Phase 6): the browser's own AR, no photo. Android Chrome-based browsers only (ADR 0002).
+async function prepareFloor(exp: Experience) {
+  const [ok, model] = await Promise.all([floorARSupported(), prepareModel(exp, null)]);
+  if (!ok) {
+    startBtn.hidden = true;
+    show(/iPhone|iPad/i.test(navigator.userAgent)
+      ? 'Placing 3D models in your room works on Android phones for now. Please open this link on an Android phone.'
+      : 'This phone or browser cannot place 3D models in your room. On Android, please open this link in Chrome.', true);
+    return;
+  }
+  startBtn.textContent = 'Tap to start';
+  startBtn.disabled = false;
+  state.ready = true;
+  startBtn.onclick = async () => {
+    startBtn.disabled = true;
+    ui.classList.add('running', 'floor');
+    startBtn.hidden = true;
+    show('Point your phone at the floor or a table and move it slowly');
+    try {
+      await startFloorAR(model, ui, {
+        surface: () => { state.surface = true; show('Tap the screen to put it on the white ring'); },
+        placed: (n, at) => { state.placed = n; state.modelAt = at.toArray(); show('Tap somewhere else to move it'); },
+        ended: () => { ui.classList.remove('running', 'floor'); startBtn.hidden = false; startBtn.disabled = false; startBtn.textContent = 'Start again'; show(''); },
+      });
+    } catch (err) {
+      ui.classList.remove('running', 'floor');
+      startBtn.hidden = false;
+      startBtn.disabled = false;
+      show('AR could not start: ' + ((err as Error).message || err), true);
+    }
+  };
 }
 
 async function prepareVideo(url: string, loop: boolean): Promise<HTMLVideoElement> {

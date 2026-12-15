@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 
-/** table: the photo lies flat and the model stands up out of it. wall: the photo hangs and the model faces the viewer. */
-export type ModelPlace = 'table' | 'wall';
+/**
+ * table: the photo lies flat and the model stands up out of it. wall: the photo hangs and the model faces the viewer.
+ * floor: no photo; the model stands on the floor or a table found by the phone (floorAR), at its real size.
+ */
+export type ModelPlace = 'table' | 'wall' | 'floor';
 
 /**
  * Scale that makes a model of the given size (GLB axes: x wide, y up, z towards its front) fit on the photo.
@@ -27,25 +30,32 @@ export interface LoadedModel {
 
 /**
  * Loads a GLB (plain or Meshopt-compressed) and places it on a tracked photo; `photo` is where the whole photo lies (prepareTarget().photo).
- * Plays the named animation, or the file's first one. The GLB loader is fetched only when this is called.
+ * With place 'floor' there is no photo: the model's underside centre is its origin, at its real size (GLB units are
+ * metres) or scaled to `height` metres. Plays the named animation, or the file's first one. The GLB loader is fetched
+ * only when this is called.
  */
 export async function loadModel(
   url: string,
-  photo: { width: number; height: number; rotation: number },
-  options: { place?: ModelPlace; size?: number; animation?: string } = {},
+  photo: { width: number; height: number; rotation: number } | null,
+  options: { place?: ModelPlace; size?: number; height?: number; animation?: string } = {},
 ): Promise<LoadedModel> {
   const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
   const place = options.place ?? 'table';
   const box = new THREE.Box3().setFromObject(gltf.scene);
   const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
-  // Table: middle of its underside at the photo's centre. Wall: its back against the photo, centred.
-  gltf.scene.position.set(-centre.x, place === 'table' ? -box.min.y : -centre.y, place === 'table' ? -centre.z : -box.min.z);
+  // Table and floor: middle of its underside at the origin. Wall: its back against the photo, centred.
+  const wall = place === 'wall';
+  gltf.scene.position.set(-centre.x, wall ? -centre.y : -box.min.y, wall ? -box.min.z : -centre.z);
   const stand = new THREE.Group().add(gltf.scene);
-  stand.scale.setScalar(modelScale(size, photo, place, options.size));
-  if (place === 'table') stand.rotation.x = Math.PI / 2; // the model's "up" points out of the photo, its front to the photo's bottom edge
   const object = new THREE.Group().add(stand);
-  object.rotation.z = photo.rotation;
+  if (place === 'floor' || !photo) {
+    if (options.height) stand.scale.setScalar(options.height / (size.y || 1));
+  } else {
+    stand.scale.setScalar(modelScale(size, photo, place, options.size));
+    if (place === 'table') stand.rotation.x = Math.PI / 2; // the model's "up" points out of the photo, its front to the photo's bottom edge
+    object.rotation.z = photo.rotation;
+  }
 
   const animations = gltf.animations.map((a) => a.name);
   const clip = options.animation ? gltf.animations.find((a) => a.name === options.animation) : gltf.animations[0];

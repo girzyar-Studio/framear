@@ -1,0 +1,6 @@
+{
+  "title": "FrameAR floor demo",
+  "mode": "floor",
+  "model": "model.glb",
+  "height": 0.25
+}

@@ -231,3 +231,40 @@ test('AR check page names the browser and explains why AR did not start', async 
   await page.getByRole('button', { name: 'Start AR' }).click();
   await expect(page.locator('#rows')).toContainText(/Really startedNO\. \w+Error/);
 });
+
+// Floor AR (Phase 6) in Meta's WebXR emulator (a headset in a synthetic room; phones show the page over the camera
+// and send taps as clicks instead, which only a real phone checks). Look down, press the trigger: the model must
+// stand on the floor in front, and its animation run.
+test('viewer: floor AR puts the model on the floor (emulated)', async ({ page }) => {
+  test.setTimeout(90_000);
+  type Device = { quaternion: { set(x: number, y: number, z: number, w: number): void }; controllers: { right?: { updateButtonValue(id: string, v: number): void } } };
+  type Viewer = { surface: boolean; placed: number; modelAt: number[]; modelTime: number; error: string };
+  const viewer = () => page.evaluate(() => (window as unknown as { __viewer: Viewer }).__viewer);
+  const device = <T,>(fn: (d: Device) => T) => page.evaluate(`(${fn})(window.__xrDevice)`) as Promise<T>;
+  await page.addInitScript({ path: 'test-results/xr-emulator/xr-emulator.js' });
+  await page.goto('v/?e=demo-floor');
+  await page.evaluate(() => (window as unknown as { __xrReady: Promise<void> }).__xrReady);
+  await page.getByRole('button', { name: 'Tap to start' }).click({ timeout: 30_000 });
+  await device((d) => d.quaternion.set(-Math.sin(0.45), 0, 0, Math.cos(0.45))); // looking 52° down
+  await expect.poll(async () => (await viewer()).surface, { timeout: 30_000 }).toBe(true);
+  await device((d) => d.controllers.right!.updateButtonValue('trigger', 1));
+  await page.waitForTimeout(300);
+  await device((d) => d.controllers.right!.updateButtonValue('trigger', 0));
+  await expect.poll(async () => (await viewer()).placed, { timeout: 10_000 }).toBeGreaterThan(0);
+  const t1 = (await viewer()).modelTime;
+  await page.waitForTimeout(1000);
+  const s = await viewer();
+  expect(s.error).toBe('');
+  expect(s.modelTime, 'animation runs').toBeGreaterThan(t1 + 0.5);
+  const [x, y, z] = s.modelAt;
+  expect(y, 'on the floor, well below the headset').toBeLessThan(-1);
+  expect(z, 'in front').toBeLessThan(0);
+  expect(Math.abs(x), 'straight ahead').toBeLessThan(0.3);
+  await page.screenshot({ path: 'test-results/floor-ar.png' });
+});
+
+test('viewer: floor AR says so on a phone or browser without it', async ({ page }) => {
+  await page.goto('v/?e=demo-floor'); // desktop Chrome: no AR
+  await expect(page.locator('#status')).toContainText('cannot place 3D models in your room');
+  await expect(page.getByRole('button', { name: 'Tap to start' })).toBeHidden();
+});

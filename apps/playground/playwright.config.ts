@@ -34,7 +34,8 @@ export default defineConfig({
   webServer: process.env.E2E_URL ? undefined : [{
     // Test the built page (what a phone gets), not the dev server, which can reload the page mid-test.
     // Both pages, as published: test page at /, customer page (apps/viewer) at /v/.
-    command: 'vite build apps/playground && vite build apps/viewer --outDir ../playground/dist/v --emptyOutDir && vite preview apps/playground --port 5199 --strictPort',
+    // xr-emulator: test-only WebXR emulator script for the floor AR test (e2e/xr-emulator.ts).
+    command: 'vite build --config apps/playground/e2e/xr-emulator.vite.ts apps/playground/e2e && vite build apps/playground && vite build apps/viewer --outDir ../playground/dist/v --emptyOutDir && vite preview apps/playground --port 5199 --strictPort',
     cwd: '../..',
     env: { VITE_CONTENT_URL: 'http://localhost:5198/' },
     url: 'https://localhost:5199',

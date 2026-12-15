@@ -56,6 +56,21 @@ The page reads plain and Meshopt-compressed files, not Draco or KTX2.
 
 Only use models you made or whose licence allows commercial use. Demo: https://girzyar-studio.github.io/framear/v/?e=demo-3d (our own cake, made by `apps/viewer/make-demo-model.mjs`; same photo as the video demo).
 
+### A 3D model in the room, without a photo (Android only for now)
+```json
+{
+  "title": "A cake for Anu",
+  "mode": "floor",
+  "model": "model.glb",
+  "height": 0.25
+}
+```
+- No `photo`. The customer taps **Tap to start**, points the phone at the floor or a table, and taps where the model should stand; tapping again moves it. Back button: leave AR.
+- `height`: how tall the model stands, in metres. Left out, the model's own size is used (GLB files are in metres).
+- Works in Chrome-based browsers on Android phones that support Google's AR (most newer phones). iPhones and other phones get a clear message instead (iPhone: Phase 7).
+
+Demo: https://girzyar-studio.github.io/framear/v/?e=demo-floor
+
 ## 2. Try it on your phone (same Wi-Fi)
 `corepack pnpm viewer`, then on the phone open the `https://<PC address>:5173/?e=<name>` link it prints (accept the certificate warning once).
 

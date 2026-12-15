@@ -13,6 +13,7 @@ packages/core             contracts + browser basics, no 3D, no tracking engine
   camera.ts               Camera: rear camera into a <video>; reopens after app switch; releases on page close
   capabilities.ts         detectCapabilities(): camera, WebGL2, WASM SIMD, WebXR AR, Quick Look, in-app browser
 packages/renderer-three   Three.js drawing
+  floor.ts                startFloorAR(): AR without a photo on the browser's own WebXR loop (ring, tap to place, model faces the viewer)
   model.ts                loadModel(): a GLB sized to the photo (table or wall), with animation; the loader is fetched only when used
   projection.ts           coverProjection(): 3D camera that matches the CSS-cropped video exactly
   video-plane.ts          createVideoPlane / videoFit: a video laid over the whole photo (fill or fit)

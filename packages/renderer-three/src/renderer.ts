@@ -48,11 +48,7 @@ export class ARRenderer {
 
   /** Soft room light from all sides, for GLB models: metal and shiny materials look black without surroundings to reflect. */
   async useRoomLight(): Promise<void> {
-    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
-    const maker = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = maker.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.6; // at 1 the demo cake's pink came out nearly white
-    maker.dispose();
+    await useRoomLight(this.renderer, this.scene);
     this.light.removeFromParent();
   }
 
@@ -138,6 +134,15 @@ export class ARRenderer {
  * (for image targets: photo centred at the origin, 1 unit tall, +Z towards the viewer). Hidden without a pose.
  * The scene camera sits at the origin, so the pose matrix (target -> camera) is the object's world matrix.
  */
+/** Soft room light from all sides for `scene` (see ARRenderer.useRoomLight); also used by floorAR. */
+export async function useRoomLight(renderer: THREE.WebGLRenderer, scene: THREE.Scene): Promise<void> {
+  const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+  const maker = new THREE.PMREMGenerator(renderer);
+  scene.environment = maker.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.6; // at 1 the demo cake's pink came out nearly white
+  maker.dispose();
+}
+
 export function applyPose(object: THREE.Object3D, pose: Pose | undefined): void {
   object.matrixAutoUpdate = false;
   object.visible = !!pose;

@@ -10,6 +10,8 @@
   #ui { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
   #ui.running h1 { display: none; }
   #ui.running { justify-content: flex-end; padding-bottom: calc(32px + env(safe-area-inset-bottom)); pointer-events: none; }
+  #ui.running.floor { pointer-events: auto; } /* floor mode: taps on the camera picture place the model */
+  #ui:xr-overlay { background: transparent; }
   h1 { margin: 0; font-size: 24px; }
   button { font: inherit; font-size: 20px; padding: 16px 32px; border-radius: 999px; border: 0; background: #fff; color: #000; }
   button:disabled { opacity: .5; }
