@@ -99,6 +99,20 @@ Goal: the same customer page shows an animated 3D model (GLB file) on the printe
 
 Not in Phase 5: models without a photo (Phases 6 and 7, including iPhone USDZ files), tapping or turning models, an upload site (Phase 10).
 
+## Phase 6 — AR without a photo, Android: **check done, plan proposed (2026-12-15), waiting for the founder's go-ahead**
+
+Goal (ADR 0002): on Android, the customer points the phone at the floor or a table, taps, and the 3D model stands there, the same model file as in Phase 5. iPhones keep Apple's own viewer (Phase 7).
+
+| Step | What | Done when |
+|---|---|---|
+| 6.0 | Check page `archeck.html`: can this phone and browser start AR, find a surface, keep a placed box in place | **done** on a Galaxy S25 Ultra, Samsung Internet: surface in 3 s, 89 frames/s, box stays (phone-results.md). Not yet: Chrome, Brave, the founder's other Android |
+| 6.1 | `renderer-three`: an AR mode on the browser's own drawing loop (WebXR): surface ring, tap to place, model at its real size, room light | Placement maths unit-tested |
+| 6.2 | `apps/viewer`: `"mode": "floor"` in `experience.json` with a model; a clear screen when the phone cannot do it (and on iPhones until Phase 7) | Demo `?e=demo-floor` |
+| 6.3 | Automated check with a WebXR emulator in Chrome on the PC (a test-only dev tool, to choose) | Playwright: surface found, tap places the model where the ring was |
+| 6.4 | Phones: the Samsung (Samsung Internet + Chrome), the founder's other Android (Chrome + Brave) | Results in phone-results.md |
+
+Not in Phase 6: moving, turning or resizing a placed model with fingers; several models; saving where it was placed.
+
 ## Later phases
 6 Android WebXR markerless · 7 iOS markerless re-check · 8 SDK packaging · 9 Studio site · 10 Uploads/publishing/QR/accounts (database decision) · 11 Payments/dashboard · 12 Pilot (in-app browser check first).
 

@@ -228,6 +228,7 @@ Page: `/framear/archeck.html`. Source: a 25 s screen recording from the founder 
 | Browser says AR works / AR really starts | YES / YES; features: local, viewer, hit-test, dom-overlay, anchors |
 | Speed | 81 frames a second (a first 2 s try) |
 | Finds a surface | yes: light floor tiles and a dark desk mat; the ring lies flat on both and follows the phone |
-| Tapping places a box | **no**: the AR tap event (`select`) did not arrive in this browser, ordinary page taps did (Stop button). Page changed the same day to use ordinary taps; not yet confirmed on the phone |
+| Tapping places a box | first try **no**: no box and no AR tap seen, while the Stop button's ordinary tap worked. Page changed to place boxes on ordinary taps. Second try (same phone, 2026-12-14, 28 s recording): **5 boxes placed**, surface found after **3.0 s**, **89 frames a second**; this time 14 ordinary taps and 15 AR taps (`select`) arrived, so why the first try failed is not known |
+| Box stays in its place | **yes** (founder, walking around it) |
 
-Open: does a placed box stay in its place; Chrome and Brave; why the founder's other Android said yes on 2026-12-04 (Brave) and no on 2026-12-08 (browser not known: Brave calls itself Chrome).
+Open: Chrome and Brave; why the founder's other Android said yes on 2026-12-04 (Brave) and no on 2026-12-08 (browser not known: Brave calls itself Chrome).
